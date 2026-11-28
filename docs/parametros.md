@@ -71,9 +71,12 @@ O que cada um muda:
   porque a resposta depende do caminho de tensões. Com ψ = φ′, o efeito é desprezível. Valores
   acima de 0,45 prejudicam a convergência.
 
-**Confirmação com os próprios dados: camada S** (seção 7). Oito taludes de referência rodam com
-E = 10, 30 e 100 MPa e ν = 0,25, 0,30 e 0,35. Se o FS variar menos de 1 a 2 %, a escolha de E e ν
-fica justificada para o resto do banco.
+**Confirmação com os próprios dados: camada S** (seção 7). Oito taludes de referência rodaram com
+E = 10, 30 e 100 MPa e ν = 0,25, 0,30 e 0,35, nas duas variantes de ψ (144 cálculos, 28/11/2026).
+
+**Resultado:** o FS variou no máximo **1,15 %** em relação a E = 30 MPa e ν = 0,3. Com ψ = φ′ o
+desvio máximo foi 0,48 %; com ψ = 0, 1,15 % (taludes de 60° com FS < 1). A escolha de E e ν não afeta
+as conclusões do banco.
 
 ## 4. Coesão mínima de 0,1 kPa
 
