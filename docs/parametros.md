@@ -212,7 +212,10 @@ a regra `"campo"` do `config.json`:
 | `"beta5"` | campo só nas inclinações múltiplas de 5° (13 de 61 na camada B; cerca de 1 dia a mais) |
 | `true` | campo em todos os casos (cerca de 3 vezes o tempo) |
 
-Padrão adotado: `"beta5"`.
+Padrão adotado: `true` (todos os casos). Com o Output já aberto, o custo real ficou em cerca de 8 s
+por caso (mediana de 58 s contra 50 s em 878 cálculos da camada B), bem abaixo dos 95 s do primeiro
+teste, que incluía abrir o Output do zero. A regra `"beta5"` valeu só no começo da camada B; os casos
+feitos sem campo foram refeitos com `refazer B plaxis2d semcampo`.
 
 ## 12. Correções feitas a partir do piloto
 

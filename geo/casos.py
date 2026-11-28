@@ -250,13 +250,15 @@ def main(argv=None):
                         "WHERE software=? AND status='erro'", (a.camada,)).rowcount
         con.commit()
         print(f"{n} execuções de {a.camada} voltaram para a fila")
-    if a.acao == "refazer":   # refazer <camada> <software> [variante | fs0]
+    if a.acao == "refazer":   # refazer <camada> <software> [variante | fs0 | semcampo]
         sw = a.extra[0]
         filtro = a.extra[1] if len(a.extra) > 1 else None
         sql = ("UPDATE execucoes SET status='pendente', tentativas=0, erro=NULL WHERE software=? AND "
                "caso_id IN (SELECT id FROM casos WHERE camada=?)")
         args = [sw, a.camada]
-        if filtro == "fs0":
+        if filtro == "semcampo":   # PLAXIS já calculado, mas sem o campo de deformação do Output
+            sql += " AND status='ok' AND json_extract(resultado, '$.campo') IS NULL"
+        elif filtro == "fs0":
             sql += " AND (status!='ok' OR CAST(json_extract(resultado, '$.FS') AS REAL) <= 1e-6)"
         elif filtro:
             sql += " AND variante=?"
