@@ -14,7 +14,7 @@ from . import geometria as G
 
 METODOS_TODOS = ["fellenius", "bishop", "janbu", "janbu_corrigido", "spencer", "corps1", "corps2", "lowe", "gle"]
 BUSCA = {"circular": {"tipo": "circular", "metodo": "autorefine"},
-         "naocircular": {"tipo": "nao_circular", "metodo": "path"}}
+         "naocircular": {"tipo": "nao_circular", "metodo": "autorefine"}}   # Path Search vem sem otimização
 
 
 def _carregar(caminho, nome):

@@ -42,7 +42,7 @@ diferença entre os dois seja o método de cálculo.
 
 | Programa | Variantes | O que entra em cada uma |
 |---|---|---|
-| Slide 6.0 | busca circular (Auto Refine) e não circular (Path Search) | 9 métodos: Fellenius, Bishop simplificado, Janbu simplificado e corrigido, Spencer, Corps of Engineers 1 e 2, Lowe-Karafiath, GLE/Morgenstern-Price |
+| Slide 6.0 | busca circular (Auto Refine) e não circular (Auto Refine, com otimização) | 9 métodos: Fellenius, Bishop simplificado, Janbu simplificado e corrigido, Spencer, Corps of Engineers 1 e 2, Lowe-Karafiath, GLE/Morgenstern-Price |
 | PLAXIS 2D 2024.2 | ψ = 0 e ψ = φ′ | Mohr-Coulomb drenado, Gravity loading → Safety (redução φ-c) |
 
 ## 3. Parâmetros fixos (e o que mudam)
@@ -210,6 +210,13 @@ a regra `"campo"` do `config.json`:
 | `true` | campo em todos os casos (cerca de 3 vezes o tempo) |
 
 Padrão adotado: `"beta5"`.
+
+## 12. Correções feitas a partir do piloto
+
+| Problema no piloto | Correção |
+|---|---|
+| Taludes com FS < 1 (β ≥ 45° com coesão baixa) voltavam do PLAXIS com ΣMsf = 0: a fase inicial não acha equilíbrio | resistência majorada por F (2, 4, 8) só para a fase inicial; FS = ΣMsf / F (ver plaxis2d-automacao) |
+| A busca não circular (Path Search) vinha sem otimização e às vezes achava FS maior que a circular (ex.: 3,95 contra 3,20) | troca para Auto Refine não circular, que otimiza a superfície |
 
 ## Referências
 
