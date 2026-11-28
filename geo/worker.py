@@ -85,6 +85,24 @@ def abrir_motor(cfg, software, base):
     return Slide2(raiz, c["aslide"], timeout=c.get("timeout", 300))
 
 
+def trava_unica(caminho):
+    """Impede dois workers do mesmo programa ao mesmo tempo (o PLAXIS tem um servidor só).
+    Devolve o arquivo aberto (manter vivo) ou None se outro worker já tem a trava."""
+    f = open(caminho, "a+")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        return None
+    return f
+
+
 def main(argv=None):
     argv = argv or sys.argv[1:]
     cfg_path, software = argv[0], argv[1]
@@ -96,6 +114,10 @@ def main(argv=None):
     parar = os.path.join(base, f"PARAR_{software}.txt")
     st_path = os.path.join(base, f"status_{software}.json")
     log_path = os.path.join(base, f"log_{software}.txt")
+    trava = trava_unica(os.path.join(base, f".trava_{software}"))
+    if trava is None:
+        print(f"já existe um worker de {software} rodando; este não foi iniciado")
+        return
     con = K.conectar(banco)
     con.isolation_level = None
     n = con.execute("UPDATE execucoes SET status='pendente' WHERE software=? AND status='rodando'", (software,)).rowcount

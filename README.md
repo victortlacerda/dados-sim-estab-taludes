@@ -57,6 +57,21 @@ geo-dados-sim\
 3. `windows\CONTROLE.bat` (copie para a raiz) abre o painel. Ordens: um `.txt` em `comandos\` com uma linha, por exemplo
    `gerar piloto`, `worker plaxis2d`, `worker slide2`, `parar plaxis2d`.
 
+## Acompanhar, pausar e continuar
+
+Os atalhos ficam na raiz da pasta no PC (cópias em `windows/`):
+
+| Atalho | O que faz |
+|---|---|
+| `PROGRESSO.bat` | tabela feitos / total por camada e programa, com %, pulados, erros e previsão; atualiza a cada 30 s |
+| `PAUSAR.bat` | pede a parada: cada programa termina o cálculo atual (1 a 2 min) e sai; a fila fica salva |
+| `ABRIR_PLAXIS_SERVIDOR.bat` | abre o PLAXIS 2D já com o servidor de scripts (porta 10000, senha de `senha_plaxis.txt`) |
+| `CONTINUAR.bat` | apaga o pedido de parada e retoma os dois lotes de onde pararam |
+
+Se o PC desligar sem pausa, só o cálculo que estava em andamento é refeito: na partida, o worker
+devolve à fila o que ficou "rodando". Cada programa tem uma trava (`.trava_<programa>`) que impede
+dois workers simultâneos.
+
 ## Testes (sem PLAXIS e sem Slide)
 
 ```bash

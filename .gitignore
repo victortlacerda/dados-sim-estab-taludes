@@ -10,3 +10,4 @@ comandos/
 vendor/
 atualizacao.zip
 __pycache__/
+.trava_*
