@@ -64,6 +64,25 @@ def status(con, software, caminho, extra):
     os.replace(tmp, caminho)
 
 
+def lambda_cphi(p):
+    """λ = c' / (γ H tan φ') de um talude homogêneo; None para multicamadas."""
+    import math
+    if len(p["materiais"]) != 1:
+        return None
+    m = next(iter(p["materiais"].values()))
+    t = math.tan(math.radians(m["phi"]))
+    return p.get("lambda", m["c"] / (m["gamma"] * p["H"] * t) if t > 0 else None)
+
+
+def msf_para(cfg_plaxis, p):
+    """Incremento inicial de Msf maior para taludes muito resistentes (FS de 8 a 11)."""
+    regra = cfg_plaxis.get("msf_alto", {"lambda_min": 1.0, "incremento": 0.5})
+    lam = lambda_cphi(p)
+    if regra and lam is not None and lam >= regra["lambda_min"]:
+        return regra["incremento"]
+    return None
+
+
 def quer_campo(regra, p):
     """Extrair o campo de deformação do Output custa ~95 s a mais por caso.
     regra: true (todos), false (nenhum) ou "beta5" (só inclinações múltiplas de 5 graus)."""
@@ -126,6 +145,13 @@ def main(argv=None):
     n = con.execute("UPDATE execucoes SET status='pendente' WHERE software=? AND status='rodando'", (software,)).rowcount
     log = open(log_path, "a", encoding="utf-8", buffering=1)
     log.write(f"\n=== {agora()} worker {software} v{VERSAO} pid {os.getpid()}; {n} execuções retomadas\n")
+    if software == "plaxis2d":   # taludes muito resistentes (λ alto) vão para o fim da fila
+        lam_min = cfg.get("plaxis", {}).get("msf_alto", {"lambda_min": 1.0}).get("lambda_min", 1.0)
+        k = con.execute("""UPDATE execucoes SET prioridade = 260 WHERE software = 'plaxis2d' AND status = 'pendente'
+                             AND prioridade < 260 AND caso_id IN (SELECT id FROM casos
+                             WHERE CAST(json_extract(params, '$.lambda') AS REAL) >= ?)""", (lam_min,)).rowcount
+        if k:
+            log.write(f"{agora()} {k} execuções com λ >= {lam_min} passaram para o fim da fila\n")
     if software == "slide2":   # resultados antigos: tira Fellenius e Bishop da busca não circular
         k = con.execute("""UPDATE execucoes SET resultado = json_remove(resultado,
                              '$.metodos."ordinary/fellenius"', '$.metodos."bishop simplified"')
@@ -159,6 +185,7 @@ def main(argv=None):
             continue
         if software == "plaxis2d":
             kw["com_campo"] = quer_campo(cfg.get("plaxis", {}).get("campo", False), p)
+            kw["msf_inc"] = msf_para(cfg.get("plaxis", {}), p)
         pasta = os.path.join(saida, software, cid[:2], f"{cid}_{var}")
         os.makedirs(pasta, exist_ok=True)
         status(con, software, st_path, {"estado": "rodando", "caso": cid, "variante": var, "feitos_nesta_sessao": feitos,

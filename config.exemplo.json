@@ -6,7 +6,11 @@
     "senha_arquivo": "senha_plaxis.txt",
     "malha": 0.035,
     "max_passos": 200,
-    "campo": true
+    "campo": true,
+    "msf_alto": {
+      "lambda_min": 1.0,
+      "incremento": 0.5
+    }
   },
   "slide2": {
     "raiz": "vendor\\slide2-automacao",

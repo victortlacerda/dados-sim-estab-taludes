@@ -1,4 +1,4 @@
-# geo-dados-sim
+# dados-sim-estab-taludes
 
 Banco sintético de estabilidade de taludes: **equilíbrio limite (Slide) × elementos finitos (PLAXIS 2D)**,
 gerado sem interface, numa fila que roda sozinha no PC com as licenças. É a base de uma série de artigos
@@ -46,7 +46,7 @@ profundidade zero e não termina).
 ## Instalação no PC
 
 ```
-geo-dados-sim\
+dados-sim-estab-taludes\
   geo\  controle.py  config.json  senha_plaxis.txt (fora do Git)
   vendor\slide2-automacao\     (git clone da slide2-automacao)
   vendor\plaxis2d-automacao\   (git clone da plaxis2d-automacao)

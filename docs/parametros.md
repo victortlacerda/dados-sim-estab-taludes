@@ -252,6 +252,21 @@ que o Slide já reproduz no banco (ex.: β = 30°, φ′ = 35°: infinito 1,21; 
 equilíbrio limite; a comparação com elementos finitos começa em λ = 0,02 (coesão pequena, mas real).
 Os resultados de PLAXIS com c′ = 0 que já existiam no piloto ficam no banco, marcados pela camada.
 
+## 14. Taludes muito resistentes (λ ≥ 1) no PLAXIS
+
+**Decisão (28/11/2026):** na camada B, os casos com λ ≥ 1 (λ = 1,0; 1,3; 1,6 e 2,0) rodam no PLAXIS
+**à parte**: no fim da fila e com incremento inicial de Msf de 0,5 em vez do padrão 0,1.
+
+**Por quê:** com λ = 2 o FS fica entre 8 e 11, e a fase Safety, partindo de incrementos de 0,1, leva
+centenas de passos para chegar lá (observado: 490 s e 2.922 s por caso, contra cerca de 70 s nos
+demais). São 976 casos na camada B (61 β × 4 λ × 4 NA), 1.952 execuções com as duas variantes de ψ. O PLAXIS ajusta o tamanho do passo
+ao longo da fase, então o incremento inicial muda o tempo, não o FS final; a camada S mostrou que o FS é
+estável a mudanças numéricas desse porte, e uma amostra destes casos será refeita com o padrão para
+confirmar.
+
+**No artigo:** λ ≥ 1 fecha o ábaco na ponta de alta coesão; taludes com FS de 8 a 11 têm pouco
+interesse de projeto, mas mostram a tendência e o efeito da base rígida (ruptura profunda).
+
 ## Referências
 
 - Griffiths, D. V.; Lane, P. A. (1999). Slope stability analysis by finite elements. Géotechnique, 49(3).
