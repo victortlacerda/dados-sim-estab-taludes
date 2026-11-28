@@ -158,7 +158,8 @@ def main(argv=None):
             gravar(con, eid, "ok", r, duracao=round(time.time() - t0, 2))
             feitos += 1
             falhas_seguidas = 0
-            fs = r.get("FS") or min((m["FS"] for m in r.get("metodos", {}).values()), default=None)
+            mets = r.get("metodos", {})   # no log do Slide: Morgenstern-Price (o mínimo pegava Fellenius)
+            fs = r.get("FS") or (mets.get("gle/morgenstern-price") or {}).get("FS")
             log.write(f"{agora()} ok   {cid} {var} FS={fs} ({time.time() - t0:.1f} s)\n")
         except Exception as e:  # noqa: BLE001
             tb = traceback.format_exc()

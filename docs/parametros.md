@@ -224,6 +224,15 @@ feitos sem campo foram refeitos com `refazer B plaxis2d semcampo`.
 | Taludes com FS < 1 (β ≥ 45° com coesão baixa) voltavam do PLAXIS com ΣMsf = 0: a fase inicial não acha equilíbrio | resistência majorada por F (2, 4, 8) só para a fase inicial; FS = ΣMsf / F (ver plaxis2d-automacao) |
 | A busca não circular (Path Search) vinha sem otimização e às vezes achava FS maior que a circular (ex.: 3,95 contra 3,20) | troca para Auto Refine não circular, que otimiza a superfície |
 
+## 12a. Métodos que não valem para superfície não circular
+
+Fellenius e Bishop simplificado foram deduzidos para superfície circular (equilíbrio de momentos em
+torno do centro do círculo). O Slide calcula os dois também na busca não circular, mas o resultado
+não tem significado: num caso de β = 22°, λ = 0,4, Fellenius deu 0,93 na não circular contra 3,59 na
+circular, enquanto Morgenstern-Price deu 3,75 e 3,81. Na análise, a busca não circular usa só os
+métodos de equilíbrio completo ou de forças (Spencer, Morgenstern-Price/GLE, Janbu, Corps of Engineers,
+Lowe-Karafiath); Fellenius e Bishop entram só na busca circular.
+
 ## 13. Taludes sem coesão (c′ = 0) não vão para o PLAXIS
 
 **Decisão (28/11/2026):** casos com c′ = 0 em todos os solos rodam só no Slide. No PLAXIS, eles são
