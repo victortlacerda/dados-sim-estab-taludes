@@ -4,9 +4,21 @@ Banco sintético de estabilidade de taludes: **equilíbrio limite (Slide) × ele
 gerado sem interface, numa fila que roda sozinha no PC com as licenças. É a base de uma série de artigos
 técnicos comparando os métodos.
 
-> **Parâmetros, valores fixos e justificativas:** [docs/parametros.md](docs/parametros.md)
-> (faixas de cada variável, E e ν, coesão mínima, NA, camadas do banco, Latin Hypercube e Sobol,
-> ψ = 0 e ψ = φ′, tempo de máquina).
+## Documentação (ler em ordem)
+
+| Capítulo | Assunto |
+|---|---|
+| [00 — Guia rápido](docs/00_guia_rapido.md) | pré-requisitos, atalhos, ordens do painel, onde fica cada saída |
+| [01 — Fundamentos de estabilidade](docs/01_fundamentos_estabilidade.md) | FS, Mohr-Coulomb em tensões efetivas, poropressão, talude infinito, análise dimensional e o parâmetro λ |
+| [02 — Equilíbrio limite](docs/02_equilibrio_limite.md) | método das fatias, os 9 métodos e suas hipóteses, buscas circular e não circular, por que Fellenius e Bishop só valem para círculo |
+| [03 — Elementos finitos](docs/03_elementos_finitos.md) | Mohr-Coulomb elastoplástico, dilatância (ψ = 0 e ψ = φ′), carregamento por gravidade, redução de resistência, FS < 1, campo de deformação |
+| [04 — Planejamento dos casos](docs/04_planejamento_dos_casos.md) | fatorial, redução adimensional, Sobol, Latin Hypercube, reprodutibilidade |
+| [05 — Parâmetros](docs/05_parametros.md) | faixas de cada variável, valores fixos, camadas do banco, tempo de máquina |
+| [06 — Banco de dados](docs/06_banco_de_dados.md) | tabelas, **dicionário de todos os campos**, arquivos do campo, exemplos de consulta |
+| [07 — Validação](docs/07_validacao.md) | talude infinito, sensibilidade a E e ν, primeira comparação LEM × FEM, verificações pendentes |
+| [08 — Limitações e próximos passos](docs/08_limitacoes.md) | o que o modelo não representa e roteiro |
+| [09 — Referências](docs/09_referencias.md) | bibliografia, com o que foi tirado de cada uma |
+| [DECISOES.md](DECISOES.md) | registro de todas as decisões e correções, com o motivo |
 
 ## Como funciona
 
@@ -38,7 +50,7 @@ controle.py (painel) ┘  lê ordens em comandos/*.txt e responde em comandos/re
 | S | 72, sensibilidade a E (10, 30, 100 MPa) e ν (0,25–0,35) | PLAXIS |
 
 Taludes sem coesão (c′ = 0) rodam só no Slide: no PLAXIS a redução de resistência não estabiliza e a
-resposta exata é o talude infinito (ver [docs/parametros.md](docs/parametros.md), seção 13).
+resposta exata é o talude infinito (ver [docs/05_parametros.md](docs/05_parametros.md), seção 13).
 
 Coesão mínima de 0,1 kPa nos dois programas (com c = 0 a busca do Slide persegue superfícies de
 profundidade zero e não termina).

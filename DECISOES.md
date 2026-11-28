@@ -1,0 +1,141 @@
+# Registro de decisões
+
+Cada entrada diz **o que** foi decidido, **por que** e **onde** está no código ou na documentação.
+As entradas estão em ordem cronológica.
+
+---
+
+### D01 — Uma única geometria para os dois programas
+**Data:** 2026-11-27
+**Decisão:** o contorno, as regiões de solo e o NA saem de uma só função, usada pelo Slide e pelo PLAXIS.
+**Motivo:** a diferença entre os programas tem que vir só do método de cálculo.
+**Onde:** `geo/geometria.py`; [docs/05, seção 1](docs/05_parametros.md).
+
+### D02 — Base rígida a 1,5 H, laterais a 2 H e 2,5 H
+**Data:** 2026-11-27
+**Decisão:** profundidade da base e distâncias às bordas proporcionais a H.
+**Motivo:** geometria semelhante em todos os casos, condição da redução adimensional (docs/01, seção 1.5).
+**Pendente:** estudo de fronteiras (docs/07, seção 7.6).
+**Onde:** `geo/geometria.py`.
+
+### D03 — Tensões iniciais por carregamento por gravidade
+**Data:** 2026-11-27
+**Decisão:** fase inicial *Gravity loading*, não K₀.
+**Motivo:** o procedimento K₀ supõe terreno horizontal.
+**Onde:** `plaxis2d-automacao`, `construir`; [docs/03, seção 3.3](docs/03_elementos_finitos.md).
+
+### D04 — Análise drenada com poropressão hidrostática na vertical nos dois programas
+**Data:** 2026-11-27
+**Decisão:** NA com Hu = 1 no Slide e NA global (cálculo freático) no PLAXIS.
+**Motivo:** mesma hipótese de água nos dois; fluxo real fica como extensão.
+**Onde:** [docs/01, seção 1.3](docs/01_fundamentos_estabilidade.md).
+
+### D05 — E = 30 MPa e ν = 0,3 fixos
+**Data:** 2026-11-27; confirmada em 2026-11-28
+**Decisão:** valores típicos, iguais em todos os casos.
+**Motivo:** o FS por redução de resistência praticamente não depende da rigidez. A camada S mostrou
+desvio máximo de 1,15 %.
+**Onde:** `geo/casos.py`; [docs/05, seção 3](docs/05_parametros.md); [docs/07, seção 7.3](docs/07_validacao.md).
+
+### D06 — Coesão mínima de 0,1 kPa
+**Data:** 2026-11-27
+**Decisão:** onde o caso pede c′ = 0, os programas recebem 0,1 kPa.
+**Motivo:** no Slide 6.0, com c′ = 0 a busca persegue superfícies de profundidade zero e o
+`aslidew.exe` não terminava (300 s sem resposta no piloto); no PLAXIS, estabilidade numérica.
+**Onde:** `geo/slide2.py`, `plaxis2d-automacao`; [docs/05, seção 4](docs/05_parametros.md).
+
+### D07 — Duas variantes de dilatância no PLAXIS
+**Data:** 2026-11-27
+**Decisão:** cada caso roda com ψ = 0 e com ψ = φ′.
+**Motivo:** ψ = φ′ é a hipótese da análise limite (base do equilíbrio limite); ψ = 0 é a prática.
+Separa o efeito do método do efeito da lei de fluxo.
+**Onde:** [docs/03, seção 3.2](docs/03_elementos_finitos.md).
+
+### D08 — Grade adimensional β × λ × NA (camada B) e prova por Sobol (B-sobol)
+**Data:** 2026-11-27
+**Decisão:** a camada principal varia β, λ = c′/(γH tan φ′) e o NA, com H, γ e φ′ fixos.
+**Motivo:** FS / tan φ′ depende só desses grupos (análise dimensional); cobre o espaço sem repetir casos.
+**Onde:** `geo/casos.py`; [docs/01, seção 1.5](docs/01_fundamentos_estabilidade.md); [docs/04](docs/04_planejamento_dos_casos.md).
+
+### D09 — Camada A reduzida
+**Data:** 2026-11-28
+**Decisão:** β de 5° em 5° e busca não circular numa amostra fixa de 10 %.
+**Motivo:** a versão completa levaria cerca de 35 dias; a reduzida, cerca de 4. A grade fina de β já
+está na camada B.
+**Onde:** `gerar_A`, `filtro_A`; [docs/05, seção 10](docs/05_parametros.md).
+
+### D10 — Motor de equilíbrio limite: Slide 6.0
+**Data:** 2026-11-27
+**Decisão:** usar o `aslidew.exe` do Slide 6.0 (pasta do Slide na Área de Trabalho).
+**Motivo:** é a versão disponível; o formato `.slim` da slide2-automacao foi validado nela. O
+`aslidew.exe` em `Program Files (x86)` não calculava.
+**Onde:** `config.json`.
+
+### D11 — Busca não circular Auto Refine com otimização
+**Data:** 2026-11-28
+**Decisão:** trocar Path Search por Auto Refine não circular.
+**Motivo:** o Path Search do modelo-base vinha sem otimização e chegou a dar FS maior que a busca
+circular (3,95 contra 3,20).
+**Onde:** `geo/slide2.py`; [docs/02, seção 2.4](docs/02_equilibrio_limite.md).
+
+### D12 — H a partir de 2 m e φ′ a partir de 10°
+**Data:** 2026-11-27
+**Decisão:** incluir H = 2, 3 e 4 m e φ′ = 10°.
+**Motivo:** taludes baixos são comuns em obras urbanas; φ′ de 10° a 15° aparece em argilas muito
+plásticas e em resistência residual.
+**Onde:** `gerar_A`, `gerar_B_sobol`; [docs/05, seção 5](docs/05_parametros.md).
+
+### D13 — Taludes sem coesão não vão para o PLAXIS
+**Data:** 2026-11-28
+**Decisão:** casos com c′ = 0 rodam só no Slide; no PLAXIS ficam como `pulado`.
+**Motivo:** a redução de resistência não estabiliza (738 s num caso de 15°, mais de 10 min num de
+45°) e a resposta exata é o talude infinito, tan φ′ / tan β.
+**Onde:** `sem_coesao` em `geo/casos.py` e `geo/worker.py`; [docs/05, seção 13](docs/05_parametros.md).
+
+### D14 — Taludes com FS < 1: resistência majorada na fase inicial
+**Data:** 2026-11-28
+**Decisão:** refazer com c′ e tan φ′ multiplicados por F = 2, 4 ou 8 e dividir o ΣMsf por F.
+**Motivo:** a fase inicial não encontra equilíbrio e devolvia ΣMsf = 0 (22 casos do piloto).
+**Onde:** `plaxis2d-automacao`, `rodar`; [docs/03, seção 3.5](docs/03_elementos_finitos.md).
+
+### D15 — Busca circular Auto Refine
+**Data:** 2026-11-27
+**Decisão:** Auto Refine em vez de grade de centros.
+**Motivo:** não depende do tamanho da grade (sem mínimo na borda) e funciona sem supervisão.
+**Onde:** `geo/slide2.py`.
+
+### D16 — Fellenius e Bishop só na busca circular
+**Data:** 2026-11-28
+**Decisão:** a busca não circular nem pede esses dois métodos; resultados antigos foram limpos.
+**Motivo:** os dois impõem equilíbrio de momentos em torno do centro do círculo; em superfície não
+circular o número não tem significado (Fellenius deu 0,93 contra 3,75 do Morgenstern-Price).
+**Onde:** `geo/slide2.py`, `geo/worker.py`; [docs/02, seção 2.3](docs/02_equilibrio_limite.md).
+
+### D17 — Campo de deformação extraído em todos os casos do PLAXIS
+**Data:** 2026-11-28
+**Decisão:** salvar o projeto, calcular, abrir no Output, gravar Δγ_s de todos os pontos de tensão e
+apagar o projeto.
+**Motivo:** comparar a superfície do FEM com a do Slide. Custo medido: cerca de 8 s por caso.
+**Onde:** `plaxis2d-automacao`, `campo`; [docs/03, seção 3.8](docs/03_elementos_finitos.md).
+
+### D18 — Fila retomável, painel de comandos e trava
+**Data:** 2026-11-27 e 2026-11-28
+**Decisão:** fila em SQLite, worker por programa, painel com lista fixa de ordens, trava contra
+worker duplicado, atalhos de pausa e retomada.
+**Motivo:** rodar por dias sem supervisão, pausar sem perder nada e evitar dois clientes no mesmo PLAXIS.
+**Onde:** `geo/worker.py`, `controle.py`, `windows/`; [docs/00](docs/00_guia_rapido.md).
+
+### D19 — Taludes muito resistentes (λ ≥ 1) à parte no PLAXIS
+**Data:** 2026-11-28
+**Decisão:** fim da fila e incremento inicial de Msf de 0,5.
+**Motivo:** com λ = 2 (FS de 8 a 11), cada caso levava de 490 s a 2.922 s.
+**Pendente:** confirmar, numa amostra, que o FS não muda com o incremento.
+**Onde:** `msf_para` em `geo/worker.py`; [docs/05, seção 14](docs/05_parametros.md).
+
+### D20 — Correção da extração do campo
+**Data:** 2026-11-28
+**Decisão:** reaproveitar a última porta válida do Output, não fechar o Output entre casos, apagar o
+projeto anterior só depois do `view()` e limitar a extração a 180 s.
+**Motivo:** 104 casos seguidos ficaram sem campo (a porta devolvida não era reconhecida) e um caso
+ficou 49 min preso numa janela de erro do Output. Os 104 foram refeitos.
+**Onde:** `plaxis2d-automacao`, `campo`.

@@ -1,0 +1,74 @@
+# 07 — Validação e controles
+
+Este capítulo reúne as verificações feitas até agora, com os números medidos, e as que ainda faltam
+antes de qualquer conclusão ir para um artigo.
+
+## 7.1 Talude infinito (c′ ≈ 0, seco)
+
+Para talude seco sem coesão, o FS exato é tan φ′ / tan β (capítulo 01, seção 1.4). Piloto, H = 10 m:
+
+| β | φ′ | Talude infinito | Morgenstern-Price (circular) | PLAXIS ψ = 0 | PLAXIS ψ = φ′ |
+|---|---|---|---|---|---|
+| 15° | 35° | 2,61 | 2,66 | 2,65 | 2,66 |
+| 30° | 35° | 1,21 | 1,25 | 1,21 | 1,26 |
+
+Os dois programas ficam a até 4 % da solução exata. A pequena diferença para cima vem da coesão mínima
+de 0,1 kPa (capítulo 03, seção 3.9) e de a superfície real ter profundidade finita. O caso de 15°
+com ψ = 0 levou 738 s e motivou a decisão D13.
+
+## 7.2 Mesma geometria nos dois programas
+
+O contorno, as regiões de solo e o NA saem de uma única função (`geo/geometria.py`). O teste
+automático confere que a soma das áreas das regiões é igual à área do contorno em 200 perfis
+multicamadas sorteados, e o piloto foi conferido visualmente nas duas telas (PLAXIS e Slide).
+
+## 7.3 Sensibilidade a E e ν (camada S)
+
+8 taludes (β de 30° e 60°; dois solos; seco e NA a meia altura) × E = 10, 30 e 100 MPa ×
+ν = 0,25; 0,30 e 0,35, nas duas variantes de ψ: 144 cálculos.
+
+| Resultado | Valor |
+|---|---|
+| desvio máximo do FS em relação a E = 30 MPa, ν = 0,3 | **1,15 %** |
+| desvio máximo com ψ = φ′ | 0,48 % |
+| desvio máximo com ψ = 0 | 1,15 % (taludes de 60° com FS < 1) |
+
+Conclusão: a escolha de E e ν não afeta as conclusões do banco (capítulo 05, seção 3).
+
+## 7.4 Primeira comparação LEM × FEM (camada B, β = 15° a 18°, 206 casos)
+
+Diferença relativa (FS_LEM − FS_FEM) / FS_FEM, com o FEM em ψ = 0:
+
+| Método | Mediana | Média | Faixa |
+|---|---|---|---|
+| Morgenstern-Price, circular | 1,7 % | 3,1 % | −0,8 % a 16,2 % |
+| Bishop simplificado | 1,8 % | 3,1 % | −1,0 % a 16,3 % |
+| Fellenius | −4,9 % | −3,6 % | −9,8 % a 14,0 % |
+
+Outras observações:
+
+- A busca não circular dá FS igual ou até 3 % menor que a circular, como deve ser.
+- ψ = φ′ dá FS em média 0,7 % maior que ψ = 0 (máximo 3,8 %).
+- Nos taludes muito resistentes (λ = 2, FS de 8 a 11), o equilíbrio limite fica 11 % a 16 % acima do
+  FEM. A hipótese é a ruptura profunda encostar na base rígida a 1,5 H (seção 7.6).
+
+Esses números são preliminares (início da camada B) e servem para conferir a coerência do banco.
+
+## 7.5 Casos com FS < 1 e resistência majorada
+
+Num talude de 60°, c′ = 5 kPa, φ′ = 25° (FS < 1), o PLAXIS deu 0,555 com ψ = 0 e 0,624 com ψ = φ′:
+12 % de diferença, bem acima dos demais casos. Pode ser efeito real da dilatância em talude íngreme
+ou efeito do estado inicial calculado com a resistência majorada (capítulo 03, seção 3.5). A
+verificação prevista é comparar com o Slide nesses casos e refazer alguns com outro fator F.
+
+## 7.6 Verificações pendentes
+
+| Verificação | Por quê | Como |
+|---|---|---|
+| Benchmark de Griffiths e Lane (1999) | confirmar o pipeline contra um caso publicado | reproduzir os exemplos homogêneos do artigo nos dois programas |
+| Convergência da malha | o FS do FEM depende da malha | refinar até o FS variar menos de 1 % num conjunto de casos |
+| Profundidade da base (D) e distâncias laterais | a base rígida pode limitar rupturas profundas (seção 7.4) | repetir casos de λ alto com D = 2,5 H e 4 H |
+| Incremento de Msf de 0,5 (λ ≥ 1) | confirmar que muda só o tempo | refazer uma amostra com o padrão 0,1 |
+| Fator F nos taludes com FS < 1 | confirmar que o FS não depende de F | refazer uma amostra com outro F |
+| Redução adimensional com NA | γ_w/γ entra quando há água (capítulo 01, seção 1.5) | camada B-sobol |
+| Superfície FEM × LEM | comparar mecanismos, não só o FS | ajustar curva à faixa de Δγ_s e medir distância à superfície do Slide |
