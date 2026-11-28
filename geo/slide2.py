@@ -13,6 +13,11 @@ from pathlib import Path
 from . import geometria as G
 
 METODOS_TODOS = ["fellenius", "bishop", "janbu", "janbu_corrigido", "spencer", "corps1", "corps2", "lowe", "gle"]
+# Fellenius e Bishop simplificado pressupõem superfície circular (momentos em torno do centro):
+# na busca não circular eles nem são calculados (docs/parametros.md, seção 12a)
+SO_CIRCULAR = {"fellenius": "ordinary/fellenius", "bishop": "bishop simplified"}
+METODOS = {"circular": METODOS_TODOS,
+           "naocircular": [m for m in METODOS_TODOS if m not in SO_CIRCULAR]}
 BUSCA = {"circular": {"tipo": "circular", "metodo": "autorefine"},
          "naocircular": {"tipo": "nao_circular", "metodo": "autorefine"}}   # Path Search vem sem otimização
 
@@ -54,7 +59,7 @@ class Slide2:
         geo["grelha"] = None
         if busca["tipo"] == "circular" and busca["metodo"] == "grid":
             geo["grelha"] = self.P.grelha_do_script(geo["terreno_pts"], "right to left")
-        sli = self.P.gerar_sli(self.base_sli, geo, mats, METODOS_TODOS, busca)
+        sli = self.P.gerar_sli(self.base_sli, geo, mats, METODOS[variante], busca)
         self.P.gravar_slim(self.base_slim, Path(destino), sli)
         return geo["avisos"]
 
@@ -67,7 +72,10 @@ class Slide2:
         modelo = self.C.ler_modelo(m[".sli"])
         res = self.C.ler_resultado(m[".s01"])
         metodos = {}
+        proibidos = set(SO_CIRCULAR.values()) if variante == "naocircular" else set()
         for nome, d in res["minimos"].items():
+            if nome in proibidos:
+                continue
             metodos[nome] = {"FS": d["fs"], **{k: d[k] for k in ("xc", "yc", "r", "x1", "y1", "x2", "y2") if k in d},
                              "superficie": res["fatias"].get(nome, []),
                              "avisos": self.C.conferir(modelo, d)}

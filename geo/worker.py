@@ -21,6 +21,9 @@ from datetime import datetime, timedelta
 from . import casos as K
 
 VERSAO = "0.1"
+ABREV = {"ordinary/fellenius": "Fel", "bishop simplified": "Bis", "janbu simplified": "JanS",
+         "janbu corrected": "JanC", "spencer": "Spe", "corp of eng#1": "CE1", "corp of eng#2": "CE2",
+         "lowe-karafiath": "LK", "gle/morgenstern-price": "MP"}
 MAX_TENTATIVAS = 2
 
 
@@ -123,6 +126,14 @@ def main(argv=None):
     n = con.execute("UPDATE execucoes SET status='pendente' WHERE software=? AND status='rodando'", (software,)).rowcount
     log = open(log_path, "a", encoding="utf-8", buffering=1)
     log.write(f"\n=== {agora()} worker {software} v{VERSAO} pid {os.getpid()}; {n} execuções retomadas\n")
+    if software == "slide2":   # resultados antigos: tira Fellenius e Bishop da busca não circular
+        k = con.execute("""UPDATE execucoes SET resultado = json_remove(resultado,
+                             '$.metodos."ordinary/fellenius"', '$.metodos."bishop simplified"')
+                           WHERE software = 'slide2' AND variante = 'naocircular' AND status = 'ok'
+                             AND (json_extract(resultado, '$.metodos."ordinary/fellenius".FS') IS NOT NULL
+                               OR json_extract(resultado, '$.metodos."bishop simplified".FS') IS NOT NULL)""").rowcount
+        if k:
+            log.write(f"{agora()} {k} resultados não circulares sem Fellenius e Bishop\n")
 
     motor, falhas_seguidas, feitos, erros, t_ini = None, 0, 0, 0, time.time()
     while not os.path.exists(parar) and (max_casos is None or feitos + erros < max_casos):
@@ -158,9 +169,12 @@ def main(argv=None):
             gravar(con, eid, "ok", r, duracao=round(time.time() - t0, 2))
             feitos += 1
             falhas_seguidas = 0
-            mets = r.get("metodos", {})   # no log do Slide: Morgenstern-Price (o mínimo pegava Fellenius)
-            fs = r.get("FS") or (mets.get("gle/morgenstern-price") or {}).get("FS")
-            log.write(f"{agora()} ok   {cid} {var} FS={fs} ({time.time() - t0:.1f} s)\n")
+            mets = r.get("metodos", {})
+            if mets:   # Slide: um FS por método (o banco guarda também centro, raio e superfície)
+                fs = " ".join(f"{ABREV.get(m, m)}={d['FS']:.3f}" for m, d in mets.items())
+            else:
+                fs = f"FS={r.get('FS'):.4f}"
+            log.write(f"{agora()} ok   {cid} {var} {fs} ({time.time() - t0:.1f} s)\n")
         except Exception as e:  # noqa: BLE001
             tb = traceback.format_exc()
             st = "pendente" if con.execute("SELECT tentativas FROM execucoes WHERE id=?", (eid,)).fetchone()[0] < MAX_TENTATIVAS else "erro"

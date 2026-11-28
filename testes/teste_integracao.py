@@ -60,6 +60,9 @@ sys.exit(2)
     assert all(st == "ok" for _, st, _ in q), q
     r = json.loads(con.execute("SELECT resultado FROM execucoes WHERE software='slide2' LIMIT 1").fetchone()[0])
     assert r["metodos"], r
+    for (txt,) in con.execute("SELECT resultado FROM execucoes WHERE software='slide2' AND variante='naocircular'"):
+        mets = json.loads(txt)["metodos"]
+        assert "ordinary/fellenius" not in mets and "bishop simplified" not in mets, list(mets)
     st = json.load(open(d / "status_plaxis2d.json"))
     print(st["estado"], st["contagem"])
     shutil.rmtree(d)
