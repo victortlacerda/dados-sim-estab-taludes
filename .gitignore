@@ -1,0 +1,12 @@
+banco.sqlite*
+resultados/
+senha_plaxis.txt
+status_*.json
+log_*.txt
+worker_*.txt
+PARAR_*.txt
+config.json
+comandos/
+vendor/
+atualizacao.zip
+__pycache__/

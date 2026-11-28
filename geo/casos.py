@@ -1,0 +1,240 @@
+"""Banco de casos e fila de execuções (SQLite).
+
+Cada caso é um talude completo (geometria + materiais + NA). Cada caso gera uma execução por
+software e variante (ex.: PLAXIS com psi = 0 e psi = phi; Slide2 com busca circular e não circular).
+O worker pega execuções pendentes, roda e grava o resultado. Tudo é retomável.
+
+Uso:
+    python -m geo.casos criar banco.sqlite
+    python -m geo.casos gerar banco.sqlite A          # LEM, fatorial completo (dimensional)
+    python -m geo.casos gerar banco.sqlite B          # adimensional beta x lambda x NA (LEM + FEM)
+    python -m geo.casos gerar banco.sqlite B-sobol --n 2048
+    python -m geo.casos gerar banco.sqlite C --n 5000 # multicamadas, Latin Hypercube
+    python -m geo.casos gerar banco.sqlite piloto     # 50 casos variados para medir tempo
+    python -m geo.casos resumo banco.sqlite
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import itertools
+import json
+import math
+import sqlite3
+import sys
+from datetime import datetime
+
+E_PADRAO = 30000.0   # kPa: não muda o FS por redução de resistência, só os deslocamentos
+NU_PADRAO = 0.3
+
+ESQUEMA = """
+CREATE TABLE IF NOT EXISTS casos (
+    id TEXT PRIMARY KEY,
+    camada TEXT NOT NULL,
+    params TEXT NOT NULL,
+    criado TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS execucoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    caso_id TEXT NOT NULL REFERENCES casos(id),
+    software TEXT NOT NULL,
+    variante TEXT NOT NULL,
+    prioridade INTEGER NOT NULL DEFAULT 100,
+    status TEXT NOT NULL DEFAULT 'pendente',
+    tentativas INTEGER NOT NULL DEFAULT 0,
+    inicio TEXT, fim TEXT, duracao REAL,
+    resultado TEXT, erro TEXT, maquina TEXT, versao TEXT,
+    UNIQUE (caso_id, software, variante)
+);
+CREATE INDEX IF NOT EXISTS ix_fila ON execucoes (software, status, prioridade, id);
+"""
+
+VARIANTES = {
+    "slide2": ["circular", "naocircular"],
+    "plaxis2d": ["psi0", "psiphi"],
+}
+
+
+def conectar(caminho):
+    con = sqlite3.connect(caminho, timeout=60)
+    con.execute("PRAGMA journal_mode=WAL")
+    con.executescript(ESQUEMA)
+    return con
+
+
+def material(nome, gamma, c, phi, gamma_sat=None):
+    return {"nome": nome, "gamma": round(gamma, 4), "gamma_sat": round(gamma_sat or gamma + 2.0, 4),
+            "c": round(c, 4), "phi": round(phi, 4), "E": E_PADRAO, "nu": NU_PADRAO}
+
+
+def caso_homogeneo(H, beta, gamma, c, phi, hw_rel):
+    """hw_rel: None = seco; número = altura do NA na crista / H (0 = NA no nível do pé)."""
+    p = {"H": H, "beta": beta, "camadas": [{"material": "solo", "topo": None}],
+         "materiais": {"solo": material("solo", gamma, c, phi)},
+         "na": None if hw_rel is None else {"hw": round(hw_rel * H, 4), "hw_rel": hw_rel}}
+    return p
+
+
+def id_caso(params):
+    txt = json.dumps(params, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha1(txt.encode()).hexdigest()[:16]
+
+
+def inserir(con, camada, lista, softwares, prioridade=100):
+    agora = datetime.now().isoformat(timespec="seconds")
+    n_novos = 0
+    for p in lista:
+        cid = id_caso(p)
+        cur = con.execute("INSERT OR IGNORE INTO casos (id, camada, params, criado) VALUES (?,?,?,?)",
+                          (cid, camada, json.dumps(p, sort_keys=True), agora))
+        n_novos += cur.rowcount
+        for sw in softwares:
+            for var in VARIANTES[sw]:
+                con.execute("INSERT OR IGNORE INTO execucoes (caso_id, software, variante, prioridade) VALUES (?,?,?,?)",
+                            (cid, sw, var, prioridade))
+    con.commit()
+    return n_novos
+
+
+# ----------------------------------------------------------------------------- geradores
+NA_REL = [None, 0.0, 0.5, 1.0]
+
+
+def gerar_A():
+    """Fatorial completo dimensional, para o Slide2 (rápido)."""
+    Hs = [5.0, 10.0, 20.0, 40.0]
+    betas = [float(b) for b in range(15, 76)]
+    gammas = [16.0, 18.0, 20.0]
+    cs = [0.0, 2.0, 5.0, 10.0, 15.0, 20.0, 30.0, 50.0]
+    phis = [15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+    for H, b, g, c, f, na in itertools.product(Hs, betas, gammas, cs, phis, NA_REL):
+        if c == 0 and f == 0:
+            continue
+        yield caso_homogeneo(H, b, g, c, f, na)
+
+
+LAMBDAS = [0.0, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8, 1.0, 1.3, 1.6, 2.0]
+
+
+def gerar_B():
+    """Grade adimensional completa: beta (61) x lambda (15) x NA (4). H = 10, gamma = 18, phi = 30."""
+    H, g, f = 10.0, 18.0, 30.0
+    for b, lam, na in itertools.product(range(15, 76), LAMBDAS, NA_REL):
+        c = lam * g * H * math.tan(math.radians(f))
+        p = caso_homogeneo(H, float(b), g, c, f, na)
+        p["lambda"] = lam
+        yield p
+
+
+def gerar_B_sobol(n, semente=1):
+    """Amostra Sobol no espaço dimensional, para provar a redução adimensional."""
+    from scipy.stats import qmc
+    s = qmc.Sobol(d=6, scramble=True, seed=semente).random(n)
+    for u in s:
+        H = 5.0 + 35.0 * u[0]
+        b = 15.0 + 60.0 * u[1]
+        g = 15.0 + 6.0 * u[2]
+        f = 15.0 + 30.0 * u[3]
+        c = 50.0 * u[4] ** 2               # mais casos com c baixo
+        na = NA_REL[min(int(u[5] * 4), 3)]
+        p = caso_homogeneo(round(H, 3), round(b, 3), round(g, 3), round(c, 3), round(f, 3), na)
+        p["lambda"] = round(c / (g * H * math.tan(math.radians(f))), 5)
+        yield p
+
+
+def gerar_C(n, semente=2):
+    """Multicamadas por Latin Hypercube: 2 ou 3 camadas, camada fraca delgada opcional."""
+    from scipy.stats import qmc
+    s = qmc.LatinHypercube(d=10, seed=semente).random(n)
+    for u in s:
+        H = round(5.0 + 25.0 * u[0], 3)
+        b = round(20.0 + 50.0 * u[1], 3)
+        na = NA_REL[min(int(u[2] * 4), 3)]
+        tipo = ["forte_sobre_fraco", "fraco_sobre_forte", "camada_fraca", "tropical"][min(int(u[3] * 4), 3)]
+        g = round(16.0 + 4.0 * u[4], 3)
+        f1 = round(25.0 + 15.0 * u[5], 3)
+        c1 = round(5.0 + 25.0 * u[6], 3)
+        razao = round(0.3 + 0.6 * u[7], 3)          # resistência da camada fraca / camada forte
+        z = round((0.15 + 0.8 * u[8]) * H, 3)        # profundidade da interface ou da camada fraca abaixo da crista
+        t = round(max(0.05 * H, 0.3) + 0.15 * H * u[9], 3)
+        forte = material("forte", g, c1, f1)
+        fraco = material("fraco", g, round(c1 * razao, 3), round(math.degrees(math.atan(math.tan(math.radians(f1)) * razao)), 3))
+        topo_rel = lambda zz: round(H - zz, 3)       # cota relativa ao pé
+        if tipo == "forte_sobre_fraco":
+            cam = [{"material": "forte", "topo": None}, {"material": "fraco", "topo": topo_rel(z)}]
+            mats = {"forte": forte, "fraco": fraco}
+        elif tipo == "fraco_sobre_forte":
+            cam = [{"material": "fraco", "topo": None}, {"material": "forte", "topo": topo_rel(z)}]
+            mats = {"forte": forte, "fraco": fraco}
+        elif tipo == "camada_fraca":
+            z2 = min(z + t, H + 0.5 * H)
+            cam = [{"material": "forte", "topo": None}, {"material": "fraco", "topo": topo_rel(z)},
+                   {"material": "forte_base", "topo": topo_rel(z2)}]
+            mats = {"forte": forte, "fraco": fraco, "forte_base": dict(forte, nome="forte_base")}
+        else:  # tropical: residual maduro / saprolito / alteração de rocha
+            res = material("residual", g, round(5 + 15 * u[6], 3), round(26 + 6 * u[5], 3))
+            sap = material("saprolito", g + 1.0, round(10 + 20 * u[7], 3), round(30 + 8 * u[5], 3))
+            roc = material("alteracao", g + 2.0, round(40 + 60 * u[9], 3), round(36 + 6 * u[8], 3))
+            z2 = min(z + max(0.3 * H, 2.0), 1.4 * H)
+            cam = [{"material": "residual", "topo": None}, {"material": "saprolito", "topo": topo_rel(min(z, 0.6 * H))},
+                   {"material": "alteracao", "topo": topo_rel(z2)}]
+            mats = {"residual": res, "saprolito": sap, "alteracao": roc}
+        # a interface precisa ficar abaixo da crista e acima da base rígida (D = 1,5 H)
+        cam = [c for i, c in enumerate(cam) if i == 0 or -1.5 * H + 0.2 < c["topo"] < H - 0.2]
+        usados = {c["material"] for c in cam}
+        yield {"H": H, "beta": b, "camadas": cam, "materiais": {k: v for k, v in mats.items() if k in usados},
+               "na": None if na is None else {"hw": round(na * H, 4), "hw_rel": na}, "tipo": tipo}
+
+
+def gerar_piloto():
+    """50 casos espalhados: extremos de beta, c, phi, NA e algumas multicamadas."""
+    lista = []
+    for b in (15.0, 30.0, 45.0, 60.0, 75.0):
+        for c, f in ((0.0, 35.0), (5.0, 25.0), (10.0, 30.0), (30.0, 20.0)):
+            for na in (None, 0.5):
+                lista.append(caso_homogeneo(10.0, b, 18.0, c, f, na))
+    lista += list(gerar_C(10, semente=99))
+    return lista
+
+
+def resumo(con):
+    print("casos por camada:")
+    for cam, n in con.execute("SELECT camada, COUNT(*) FROM casos GROUP BY camada"):
+        print(f"  {cam:10s} {n:8d}")
+    print("execuções:")
+    for sw, st, n, t in con.execute("SELECT software, status, COUNT(*), AVG(duracao) FROM execucoes GROUP BY software, status"):
+        print(f"  {sw:9s} {st:9s} {n:8d}" + (f"   média {t:6.1f} s" if t else ""))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("acao", choices=["criar", "gerar", "resumo", "resetar"])
+    ap.add_argument("banco")
+    ap.add_argument("camada", nargs="?")
+    ap.add_argument("--n", type=int, default=2048)
+    a = ap.parse_args(argv)
+    con = conectar(a.banco)
+    if a.acao == "resetar":   # erros de um software voltam para a fila (camada = nome do software)
+        n = con.execute("UPDATE execucoes SET status='pendente', tentativas=0, erro=NULL "
+                        "WHERE software=? AND status='erro'", (a.camada,)).rowcount
+        con.commit()
+        print(f"{n} execuções de {a.camada} voltaram para a fila")
+    if a.acao == "gerar":
+        if a.camada == "A":
+            n = inserir(con, "A", gerar_A(), ["slide2"], prioridade=300)
+        elif a.camada == "B":
+            n = inserir(con, "B", gerar_B(), ["plaxis2d", "slide2"], prioridade=200)
+        elif a.camada == "B-sobol":
+            n = inserir(con, "B-sobol", gerar_B_sobol(a.n), ["plaxis2d", "slide2"], prioridade=250)
+        elif a.camada == "C":
+            n = inserir(con, "C", gerar_C(a.n), ["plaxis2d", "slide2"], prioridade=400)
+        elif a.camada == "piloto":
+            n = inserir(con, "piloto", gerar_piloto(), ["plaxis2d", "slide2"], prioridade=10)
+        else:
+            sys.exit("camada: A, B, B-sobol, C ou piloto")
+        print(f"{n} casos novos em {a.camada}")
+    resumo(con)
+
+
+if __name__ == "__main__":
+    main()

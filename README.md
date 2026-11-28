@@ -1,0 +1,69 @@
+# geo-dados-sim
+
+Banco sintético de estabilidade de taludes: **equilíbrio limite (Slide) × elementos finitos (PLAXIS 2D)**,
+gerado sem interface, numa fila que roda sozinha no PC com as licenças. É a base de uma série de artigos
+técnicos comparando os métodos.
+
+## Como funciona
+
+```
+casos.py ──► banco.sqlite (casos + fila) ──► worker.py ──► Slide 6.0 (aslidew.exe, ~4 s/modelo)
+                     ▲                            └─────► PLAXIS 2D 2024.2 (servidor de scripts, ~45 s/modelo)
+controle.py (painel) ┘  lê ordens em comandos/*.txt e responde em comandos/resposta_*.txt
+```
+
+| Arquivo | Função |
+|---|---|
+| `geo/geometria.py` | Talude paramétrico (H, β, camadas, NA), o mesmo para os dois programas |
+| `geo/casos.py` | Gera os casos (piloto, A, B, B-sobol, C) e cria a fila; `resetar` devolve erros à fila |
+| `geo/slide2.py` | Gera o `.slim` com a [slide2-automacao](https://github.com/victortlacerda/slide2-automacao) e calcula todos os métodos, busca circular e não circular |
+| `geo/plaxis2d.py` | Adaptador para o [plaxis2d-automacao](https://github.com/victortlacerda/plaxis2d-automacao): ψ = 0 e ψ = φ |
+| `geo/worker.py` | Roda a fila de um programa; retomável; grava `status_*.json` e `log_*.txt` |
+| `controle.py` | Painel: aceita só uma lista fixa de comandos (gerar, worker, parar, matar, resetar, atualizar, reiniciar_plaxis) |
+| `windows/` | `CONTROLE.bat` e atalhos de teste |
+
+## Camadas do banco
+
+| Camada | Casos | Programas |
+|---|---|---|
+| piloto | 50 | os dois |
+| A | 163.968, fatorial dimensional (H, β 15–75°, γ, c′, φ′, NA) | Slide |
+| B | 3.660, β × λ × NA (λ = c′ / γ H tan φ′) | os dois; PLAXIS com ψ = 0 e ψ = φ |
+| B-sobol | n, amostra Sobol no espaço dimensional | os dois |
+| C | n, multicamadas por Latin Hypercube | os dois |
+
+Coesão mínima de 0,1 kPa nos dois programas (com c = 0 a busca do Slide persegue superfícies de
+profundidade zero e não termina).
+
+## Instalação no PC
+
+```
+geo-dados-sim\
+  geo\  controle.py  config.json  senha_plaxis.txt (fora do Git)
+  vendor\slide2-automacao\     (git clone da slide2-automacao)
+  vendor\plaxis2d-automacao\   (git clone da plaxis2d-automacao)
+```
+
+1. Copie `config.exemplo.json` para `config.json` e ajuste os caminhos do Python e do `aslidew.exe`.
+2. PLAXIS 2D aberto com o servidor de scripts (porta do config).
+3. `windows\CONTROLE.bat` (copie para a raiz) abre o painel. Ordens: um `.txt` em `comandos\` com uma linha, por exemplo
+   `gerar piloto`, `worker plaxis2d`, `worker slide2`, `parar plaxis2d`.
+
+## Testes (sem PLAXIS e sem Slide)
+
+```bash
+git clone https://github.com/victortlacerda/slide2-automacao vendor/slide2-automacao
+git clone https://github.com/victortlacerda/plaxis2d-automacao vendor/plaxis2d-automacao
+SLIDE2_AUTOMACAO=vendor/slide2-automacao python testes/teste_integracao.py
+```
+
+## Primeiros resultados (piloto)
+
+Talude de 10 m a 15°, c ≈ 0, φ′ = 35°:
+
+| Caso | Morgenstern-Price (circular) | Bishop | PLAXIS 2D (ψ = 0 / ψ = φ) |
+|---|---|---|---|
+| Seco | 2,66 | 2,66 | — / 2,66 |
+| NA na meia altura | 2,32 | 2,31 | 2,27 / 2,32 |
+
+Talude infinito, seco: tan φ′ / tan β = 2,61.
