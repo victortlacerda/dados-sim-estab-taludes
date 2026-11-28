@@ -231,9 +231,10 @@ def resumo(con):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("acao", choices=["criar", "gerar", "resumo", "resetar"])
+    ap.add_argument("acao", choices=["criar", "gerar", "resumo", "resetar", "refazer"])
     ap.add_argument("banco")
     ap.add_argument("camada", nargs="?")
+    ap.add_argument("extra", nargs="*")
     ap.add_argument("--n", type=int, default=2048)
     a = ap.parse_args(argv)
     con = conectar(a.banco)
@@ -242,6 +243,20 @@ def main(argv=None):
                         "WHERE software=? AND status='erro'", (a.camada,)).rowcount
         con.commit()
         print(f"{n} execuções de {a.camada} voltaram para a fila")
+    if a.acao == "refazer":   # refazer <camada> <software> [variante | fs0]
+        sw = a.extra[0]
+        filtro = a.extra[1] if len(a.extra) > 1 else None
+        sql = ("UPDATE execucoes SET status='pendente', tentativas=0, erro=NULL WHERE software=? AND "
+               "caso_id IN (SELECT id FROM casos WHERE camada=?)")
+        args = [sw, a.camada]
+        if filtro == "fs0":
+            sql += " AND (status!='ok' OR CAST(json_extract(resultado, '$.FS') AS REAL) <= 1e-6)"
+        elif filtro:
+            sql += " AND variante=?"
+            args.append(filtro)
+        n = con.execute(sql, args).rowcount
+        con.commit()
+        print(f"{n} execuções de {sw} ({a.camada}, {filtro or 'todas'}) voltaram para a fila")
     if a.acao == "gerar":
         if a.camada == "A":
             n = inserir(con, "A", gerar_A(), ["slide2"], prioridade=300, filtro=filtro_A)

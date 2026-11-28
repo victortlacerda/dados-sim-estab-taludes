@@ -4,6 +4,7 @@ lidos de arquivos .txt que aparecem na pasta `comandos/`.
 Comandos aceitos (um por arquivo, uma linha):
     gerar <camada> [n]        piloto, A, B, B-sobol, C, S
     resetar <software>        erros voltam para a fila
+    refazer <camada> <software> [variante|fs0]   refaz execuções já feitas (ex.: refazer piloto slide2 naocircular)
     worker <software> [max]   inicia o lote (plaxis2d ou slide2) em segundo plano
     parar <software>          pede para o worker terminar o caso atual e sair
     matar <software>          encerra na hora o worker desse software (caso travado)
@@ -52,6 +53,9 @@ def executar(linha, resp):
     if cmd == "resetar" and arg and arg[0] in PY:
         rc = rodar([GERAL, "-m", "geo.casos", "resetar", "banco.sqlite", arg[0]], resp)
         return f"resetar {arg[0]}: código {rc}"
+    if cmd == "refazer" and len(arg) >= 2 and arg[1] in PY:
+        rc = rodar([GERAL, "-m", "geo.casos", "refazer", "banco.sqlite", arg[0], arg[1]] + arg[2:3], resp)
+        return f"refazer {' '.join(arg[:3])}: código {rc}"
     if cmd == "worker" and arg and arg[0] in PY:
         sw = arg[0]
         if sw in workers and workers[sw].poll() is None:
