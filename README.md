@@ -4,6 +4,10 @@ Banco sintético de estabilidade de taludes: **equilíbrio limite (Slide) × ele
 gerado sem interface, numa fila que roda sozinha no PC com as licenças. É a base de uma série de artigos
 técnicos comparando os métodos.
 
+> **Parâmetros, valores fixos e justificativas:** [docs/parametros.md](docs/parametros.md)
+> (faixas de cada variável, E e ν, coesão mínima, NA, camadas do banco, Latin Hypercube e Sobol,
+> ψ = 0 e ψ = φ′, tempo de máquina).
+
 ## Como funciona
 
 ```

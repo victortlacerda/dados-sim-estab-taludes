@@ -1,0 +1,199 @@
+# Parâmetros do banco sintético
+
+Este documento registra o que varia, o que fica fixo e por quê. Toda escolha que afeta os
+resultados dos artigos está aqui, com a justificativa e, quando existe, o teste que a confirma.
+
+## 1. Geometria do talude
+
+```
+    y
+    ^          crista (x_c, D+H) ______________ (W, D+H)
+    |                           /
+    |  (0, D) ________________/ pé (x_p, D)
+    |  |                                        |
+    +--+----------------------------------------+--> x
+       (0,0)        base rígida             (W,0)
+```
+
+| Grandeza | Valor | Justificativa |
+|---|---|---|
+| Sentido da ruptura | da direita para a esquerda (pé à esquerda) | convenção única nos dois programas |
+| Profundidade da base rígida abaixo do pé, D | 1,5 H | permite rupturas de base sem que a base corte o mecanismo; a conferir no estudo de fronteiras |
+| Distância do contorno esquerdo ao pé, Lp | 2 H | idem, para rupturas que saem além do pé |
+| Distância da crista ao contorno direito, Lc | 2,5 H | idem, para superfícies que entram longe da crista |
+| Camadas | interfaces horizontais, cotas relativas ao pé | perfil típico; inclinações de camada ficam para depois |
+
+A mesma geometria (`geo/geometria.py`) gera o modelo do Slide e o do PLAXIS, para que a única
+diferença entre os dois seja o método de cálculo.
+
+## 2. Parâmetros que variam
+
+| Parâmetro | Símbolo | Faixa no banco | Observação |
+|---|---|---|---|
+| Altura do talude | H | 2 a 40 m | camada A: 2, 3, 4, 5, 10, 20 e 40 m; Sobol: log-uniforme de 2 a 40 m |
+| Inclinação da face | β | 15° a 75° | camadas A e B: de 1° em 1° |
+| Peso específico natural | γ | 15 a 21 kN/m³ | γsat = γ + 2 kN/m³ |
+| Coesão efetiva | c′ | 0 a 50 kPa | no cálculo, mínimo de 0,1 kPa (seção 4) |
+| Ângulo de atrito efetivo | φ′ | 10° a 45° | seção 5 |
+| Nível d'água | NA | seco; no nível do pé; 0,5 H e 1,0 H na crista | seção 6 |
+| Perfil de camadas | — | 1 a 3 solos | só na camada C |
+
+### Variantes de cálculo de cada caso
+
+| Programa | Variantes | O que entra em cada uma |
+|---|---|---|
+| Slide 6.0 | busca circular (Auto Refine) e não circular (Path Search) | 9 métodos: Fellenius, Bishop simplificado, Janbu simplificado e corrigido, Spencer, Corps of Engineers 1 e 2, Lowe-Karafiath, GLE/Morgenstern-Price |
+| PLAXIS 2D 2024.2 | ψ = 0 e ψ = φ′ | Mohr-Coulomb drenado, Gravity loading → Safety (redução φ-c) |
+
+## 3. Parâmetros fixos (e o que mudam)
+
+| Parâmetro | Valor | Onde entra |
+|---|---|---|
+| Módulo de Young | E = 30 MPa | só no PLAXIS |
+| Coeficiente de Poisson | ν = 0,3 | só no PLAXIS |
+| Malha | fator 0,035 (fina), elementos de 15 nós | só no PLAXIS |
+| Passos máximos da fase Safety | 200 | só no PLAXIS |
+| Fatias | 25 | só no Slide |
+
+### Por que E = 30 MPa e ν = 0,3
+
+**Não foram calibrados com ensaio.** São valores típicos de solo médio, compactado ou residual,
+escolhidos porque, num modelo Mohr-Coulomb elástico perfeitamente plástico, o FS por redução de
+resistência depende praticamente só de c′, φ′, γ, da geometria e da água. A ruptura é governada
+pela resistência; a rigidez define o caminho até ela.
+
+O que cada um muda:
+
+- **E** muda os deslocamentos, que são inversamente proporcionais a ele (E dez vezes maior,
+  deslocamentos dez vezes menores). No FS, o efeito é desprezível (Griffiths & Lane, 1999).
+- **ν** muda a tensão horizontal inicial: no Gravity loading, K₀ = ν / (1 − ν), que dá 0,43 com
+  ν = 0,3. Com ψ = 0 (fluxo não associado), o estado inicial pode alterar o FS em poucos por cento,
+  porque a resposta depende do caminho de tensões. Com ψ = φ′, o efeito é desprezível. Valores
+  acima de 0,45 prejudicam a convergência.
+
+**Confirmação com os próprios dados: camada S** (seção 7). Oito taludes de referência rodam com
+E = 10, 30 e 100 MPa e ν = 0,25, 0,30 e 0,35. Se o FS variar menos de 1 a 2 %, a escolha de E e ν
+fica justificada para o resto do banco.
+
+## 4. Coesão mínima de 0,1 kPa
+
+Com c′ = 0, a busca do Slide persegue superfícies de profundidade tendendo a zero e o `aslidew.exe`
+não termina (observado no piloto: 300 s sem resposta). No PLAXIS, c′ = 0 também prejudica a
+estabilidade numérica. Por isso os dois programas usam c′ = 0,1 kPa quando o caso pede 0.
+
+Para um talude seco com c′ ≈ 0, o FS deve ficar perto do talude infinito, tan φ′ / tan β. Isso
+serve de verificação: no piloto, com β = 15° e φ′ = 35°, o talude infinito dá 2,61, o Slide (M-P) 2,66
+e o PLAXIS 2,66.
+
+## 5. Por que φ′ a partir de 10°
+
+Atrito efetivo de 10° a 15° aparece em argilas moles e muito plásticas, na resistência residual de
+argilas (encostas reativadas, superfícies pré-cisalhadas) e em alguns saprolitos de xisto e filito.
+Abaixo de 10°, a resistência drenada é quase só residual, um problema mais ligado a escorregamentos
+antigos do que a projeto de talude, e fica fora do banco.
+
+## 6. Nível d'água
+
+O NA fica no nível do pé à esquerda, sobe linearmente pela face até a altura hw numa distância H
+atrás da crista e segue horizontal até o contorno direito. Onde passaria acima do terreno, é
+recortado pela superfície.
+
+| Situação | hw (altura do NA na crista, acima do pé) |
+|---|---|
+| Seco | sem NA |
+| NA no pé | 0 |
+| Meia altura | 0,5 H |
+| Altura total | 1,0 H |
+
+Poropressão hidrostática abaixo do NA nos dois programas: no Slide, NA com Hu; no PLAXIS, NA global
+na fase inicial (cálculo freático). Sucção desligada.
+
+## 7. Camadas do banco
+
+| Camada | O que é | Tamanho | Programas |
+|---|---|---|---|
+| piloto | 50 casos variados para medir tempo e conferir a montagem | 50 | os dois |
+| A | fatorial completo dimensional: H (7) × β (61) × γ (3) × c′ (8) × φ′ (8) × NA (4) | 327.936 | Slide |
+| B | grade adimensional: β (61) × λ (15) × NA (4), com H = 10 m, γ = 18 kN/m³, φ′ = 30° e c′ = λ γ H tan φ′ | 3.660 | os dois |
+| B-sobol | amostra Sobol no espaço dimensional, para provar a redução adimensional | 2.048 (padrão) | os dois |
+| C | multicamadas por Latin Hypercube: forte sobre fraco, fraco sobre forte, camada fraca delgada e perfil tropical | 5.000 a 20.000 | os dois |
+| S | sensibilidade a E e ν: 8 taludes × E (10, 30, 100 MPa) × ν (0,25; 0,30; 0,35) | 72 | PLAXIS |
+
+Valores da camada A: c′ = 0, 2, 5, 10, 15, 20, 30 e 50 kPa; φ′ = 10° a 45°, de 5° em 5°;
+γ = 16, 18 e 20 kN/m³. λ na camada B: 0; 0,02; 0,05; 0,1; 0,15; 0,2; 0,3; 0,4; 0,5; 0,65; 0,8; 1,0;
+1,3; 1,6 e 2,0.
+
+### Por que a camada B é adimensional
+
+Num talude homogêneo, FS / tan φ′ depende só de β, de λ = c′ / (γ H tan φ′) e da posição relativa
+do NA. Variar H, γ, c′ e φ′ separadamente repete casos equivalentes. A grade β × λ cobre o espaço
+inteiro sem repetição e permite comparar diretamente com os ábacos de Taylor (1937), Bishop &
+Morgenstern (1960) e Michalowski (2002).
+
+A camada **B-sobol** testa essa hipótese: se todos os casos com o mesmo β e o mesmo λ derem o mesmo
+FS / tan φ′, a redução vale para qualquer talude homogêneo.
+
+### Camada C: o que varia
+
+| Variável | Faixa |
+|---|---|
+| H | 5 a 30 m |
+| β | 20° a 70° |
+| NA | as 4 situações da seção 6 |
+| Tipo de perfil | forte sobre fraco, fraco sobre forte, camada fraca delgada, tropical |
+| γ | 16 a 20 kN/m³ (tropical: +1 no saprolito, +2 na alteração de rocha) |
+| φ′ e c′ da camada forte | 25° a 40°; 5 a 30 kPa |
+| Razão de resistência fraca / forte | 0,3 a 0,9 (aplicada a c′ e a tan φ′) |
+| Profundidade da interface abaixo da crista | 0,15 H a 0,95 H |
+| Espessura da camada fraca | 0,05 H (mínimo 0,3 m) a 0,2 H |
+
+## 8. Latin Hypercube e Sobol
+
+São formas de escolher poucos pontos que cubram bem um espaço com muitas variáveis, onde o
+fatorial completo seria inviável (a camada C, com cerca de 10 variáveis, daria bilhões de casos).
+
+- **Latin Hypercube (camada C):** a faixa de cada variável é dividida em n fatias iguais e cada
+  fatia recebe exatamente um ponto; as fatias das variáveis são combinadas ao acaso. Com n = 5.000,
+  cada variável fica coberta de ponta a ponta em 5.000 níveis.
+- **Sobol (camada B-sobol):** sequência determinística de baixa discrepância. Preenche o espaço de
+  forma cada vez mais uniforme, sem os aglomerados e vazios de um sorteio comum. Boa para verificar
+  uma hipótese no espaço inteiro.
+
+## 9. Dilatância: ψ = 0 e ψ = φ′
+
+ψ é o ângulo de dilatância: quanto o solo muda de volume enquanto cisalha. No PLAXIS, define a
+direção das deformações plásticas (lei de fluxo). Não muda a resistência.
+
+| Variante | Lei de fluxo | Significado | Por que rodar |
+|---|---|---|---|
+| ψ = φ′ | associada | deformação plástica normal à superfície de Mohr-Coulomb; o solo dilata muito | hipótese dos teoremas de análise limite, base teórica do equilíbrio limite: comparação mais direta com o Slide |
+| ψ = 0 | não associada | o solo cisalha sem mudar de volume, como no estado crítico | mais realista para a maioria dos solos; padrão na prática do PLAXIS |
+
+Na literatura (Griffiths & Lane, 1999), ψ muda pouco o FS de taludes livres, mas pode mudar o
+mecanismo e a convergência. No piloto (β = 15°, φ′ = 35°, NA a meia altura): 2,27 com ψ = 0 e
+2,32 com ψ = φ′, contra 2,32 do Morgenstern-Price. Rodar as duas variantes separa, no artigo,
+o efeito do método do efeito da lei de fluxo.
+
+## 10. Tempo de máquina (medido no piloto)
+
+| Programa | Tempo por cálculo | Observação |
+|---|---|---|
+| Slide 6.0 | cerca de 4 s | cada cálculo já inclui os 9 métodos |
+| PLAXIS 2D | cerca de 45 s | 200 passos na fase Safety |
+
+| Camada | Cálculos | Tempo estimado |
+|---|---|---|
+| A (Slide, duas buscas) | cerca de 656 mil | cerca de 35 dias |
+| B (PLAXIS, duas variantes) | 7.320 | cerca de 4 dias |
+| B-sobol (PLAXIS) | 4.096 | cerca de 2 dias |
+| S (PLAXIS) | 72 | cerca de 1 hora |
+
+Decisão em aberto: rodar a busca não circular da camada A só numa amostra reduz o tempo pela metade.
+
+## Referências
+
+- Griffiths, D. V.; Lane, P. A. (1999). Slope stability analysis by finite elements. Géotechnique, 49(3).
+- Dawson, E. M.; Roth, W. H.; Drescher, A. (1999). Slope stability analysis by strength reduction. Géotechnique, 49(6).
+- Taylor, D. W. (1937). Stability of earth slopes. Journal of the Boston Society of Civil Engineers, 24(3).
+- Bishop, A. W.; Morgenstern, N. (1960). Stability coefficients for earth slopes. Géotechnique, 10(4).
+- Michalowski, R. L. (2002). Stability charts for uniform slopes. Journal of Geotechnical and Geoenvironmental Engineering, 128(4).
