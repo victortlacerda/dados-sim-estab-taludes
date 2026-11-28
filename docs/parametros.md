@@ -31,7 +31,7 @@ diferença entre os dois seja o método de cálculo.
 | Parâmetro | Símbolo | Faixa no banco | Observação |
 |---|---|---|---|
 | Altura do talude | H | 2 a 40 m | camada A: 2, 3, 4, 5, 10, 20 e 40 m; Sobol: log-uniforme de 2 a 40 m |
-| Inclinação da face | β | 15° a 75° | camadas A e B: de 1° em 1° |
+| Inclinação da face | β | 15° a 75° | camada B: de 1° em 1°; camada A: de 5° em 5° |
 | Peso específico natural | γ | 15 a 21 kN/m³ | γsat = γ + 2 kN/m³ |
 | Coesão efetiva | c′ | 0 a 50 kPa | no cálculo, mínimo de 0,1 kPa (seção 4) |
 | Ângulo de atrito efetivo | φ′ | 10° a 45° | seção 5 |
@@ -113,7 +113,7 @@ na fase inicial (cálculo freático). Sucção desligada.
 | Camada | O que é | Tamanho | Programas |
 |---|---|---|---|
 | piloto | 50 casos variados para medir tempo e conferir a montagem | 50 | os dois |
-| A | fatorial completo dimensional: H (7) × β (61) × γ (3) × c′ (8) × φ′ (8) × NA (4) | 327.936 | Slide |
+| A | fatorial completo dimensional: H (7) × β (13, de 5° em 5°) × γ (3) × c′ (8) × φ′ (8) × NA (4); busca circular em todos e não circular numa amostra fixa de 10 % | 69.888 | Slide |
 | B | grade adimensional: β (61) × λ (15) × NA (4), com H = 10 m, γ = 18 kN/m³, φ′ = 30° e c′ = λ γ H tan φ′ | 3.660 | os dois |
 | B-sobol | amostra Sobol no espaço dimensional, para provar a redução adimensional | 2.048 (padrão) | os dois |
 | C | multicamadas por Latin Hypercube: forte sobre fraco, fraco sobre forte, camada fraca delgada e perfil tropical | 5.000 a 20.000 | os dois |
@@ -183,12 +183,33 @@ o efeito do método do efeito da lei de fluxo.
 
 | Camada | Cálculos | Tempo estimado |
 |---|---|---|
-| A (Slide, duas buscas) | cerca de 656 mil | cerca de 35 dias |
+| A (Slide: circular em todos, não circular em 10 %) | 76.852 | cerca de 4 dias |
 | B (PLAXIS, duas variantes) | 7.320 | cerca de 4 dias |
 | B-sobol (PLAXIS) | 4.096 | cerca de 2 dias |
 | S (PLAXIS) | 72 | cerca de 1 hora |
 
-Decisão em aberto: rodar a busca não circular da camada A só numa amostra reduz o tempo pela metade.
+A primeira versão da camada A (β de 1° em 1° e as duas buscas em todos os casos) daria cerca de
+656 mil cálculos e 35 dias de máquina. Foi reduzida porque a grade fina de β já está na camada B,
+que é adimensional e cobre o mesmo espaço. A busca não circular entra em 10 % dos casos, sorteados
+de forma fixa pelo id do caso, o que basta para medir o efeito da forma da superfície.
+
+## 11. Campo de deformação do PLAXIS (superfície de ruptura do FEM)
+
+Para comparar a superfície crítica do Slide com o mecanismo do PLAXIS, o worker extrai do Output a
+deformação cisalhante incremental da última etapa da fase Safety, em todos os stress points
+(`campo.npz`: x, y, Δγs). O Output só abre projeto salvo, então o projeto é salvo antes do cálculo e
+apagado no caso seguinte.
+
+Custo medido: cerca de 95 s a mais por caso (146 s contra cerca de 50 s). Por isso a extração segue
+a regra `"campo"` do `config.json`:
+
+| Valor | Efeito |
+|---|---|
+| `false` | só o FS |
+| `"beta5"` | campo só nas inclinações múltiplas de 5° (13 de 61 na camada B; cerca de 1 dia a mais) |
+| `true` | campo em todos os casos (cerca de 3 vezes o tempo) |
+
+Padrão adotado: `"beta5"`.
 
 ## Referências
 

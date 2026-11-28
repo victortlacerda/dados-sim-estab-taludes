@@ -81,7 +81,8 @@ def id_caso(params):
     return hashlib.sha1(txt.encode()).hexdigest()[:16]
 
 
-def inserir(con, camada, lista, softwares, prioridade=100):
+def inserir(con, camada, lista, softwares, prioridade=100, filtro=None):
+    """filtro(caso_id, software, variante) -> bool decide se a execução entra na fila."""
     agora = datetime.now().isoformat(timespec="seconds")
     n_novos = 0
     for p in lista:
@@ -91,6 +92,8 @@ def inserir(con, camada, lista, softwares, prioridade=100):
         n_novos += cur.rowcount
         for sw in softwares:
             for var in VARIANTES[sw]:
+                if filtro and not filtro(cid, sw, var):
+                    continue
                 con.execute("INSERT OR IGNORE INTO execucoes (caso_id, software, variante, prioridade) VALUES (?,?,?,?)",
                             (cid, sw, var, prioridade))
     con.commit()
@@ -102,9 +105,10 @@ NA_REL = [None, 0.0, 0.5, 1.0]
 
 
 def gerar_A():
-    """Fatorial completo dimensional, para o Slide2 (rápido)."""
+    """Fatorial completo dimensional, para o Slide: beta de 5 em 5 graus (a grade fina de 1 em 1 grau
+    fica na camada B, adimensional). Busca circular em todos; não circular numa amostra de 10 %."""
     Hs = [2.0, 3.0, 4.0, 5.0, 10.0, 20.0, 40.0]
-    betas = [float(b) for b in range(15, 76)]
+    betas = [float(b) for b in range(15, 76, 5)]
     gammas = [16.0, 18.0, 20.0]
     cs = [0.0, 2.0, 5.0, 10.0, 15.0, 20.0, 30.0, 50.0]
     phis = [10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
@@ -112,6 +116,11 @@ def gerar_A():
         if c == 0 and f == 0:
             continue
         yield caso_homogeneo(H, b, g, c, f, na)
+
+
+def filtro_A(cid, sw, var):
+    """Não circular só em 10 % dos casos da camada A (sorteio fixo pelo id do caso)."""
+    return var != "naocircular" or int(cid, 16) % 10 == 0
 
 
 LAMBDAS = [0.0, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8, 1.0, 1.3, 1.6, 2.0]
@@ -235,7 +244,7 @@ def main(argv=None):
         print(f"{n} execuções de {a.camada} voltaram para a fila")
     if a.acao == "gerar":
         if a.camada == "A":
-            n = inserir(con, "A", gerar_A(), ["slide2"], prioridade=300)
+            n = inserir(con, "A", gerar_A(), ["slide2"], prioridade=300, filtro=filtro_A)
         elif a.camada == "B":
             n = inserir(con, "B", gerar_B(), ["plaxis2d", "slide2"], prioridade=200)
         elif a.camada == "B-sobol":

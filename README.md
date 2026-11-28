@@ -31,7 +31,7 @@ controle.py (painel) ┘  lê ordens em comandos/*.txt e responde em comandos/re
 | Camada | Casos | Programas |
 |---|---|---|
 | piloto | 50 | os dois |
-| A | 327.936, fatorial dimensional (H 2–40 m, β 15–75°, γ, c′, φ′ 10–45°, NA) | Slide |
+| A | 69.888, fatorial dimensional (H 2–40 m, β 15–75° de 5° em 5°, γ, c′, φ′ 10–45°, NA); não circular em 10 % | Slide |
 | B | 3.660, β × λ × NA (λ = c′ / γ H tan φ′) | os dois; PLAXIS com ψ = 0 e ψ = φ |
 | B-sobol | n, amostra Sobol no espaço dimensional | os dois |
 | C | n, multicamadas por Latin Hypercube | os dois |

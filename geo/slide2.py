@@ -58,7 +58,7 @@ class Slide2:
         self.P.gravar_slim(self.base_slim, Path(destino), sli)
         return geo["avisos"]
 
-    def rodar(self, p, variante, pasta_saida):
+    def rodar(self, p, variante, pasta_saida, **_):
         os.makedirs(pasta_saida, exist_ok=True)
         slim = Path(pasta_saida) / f"modelo_{variante}.slim"
         avisos = self.gerar(p, variante, slim)

@@ -61,6 +61,16 @@ def status(con, software, caminho, extra):
     os.replace(tmp, caminho)
 
 
+def quer_campo(regra, p):
+    """Extrair o campo de deformação do Output custa ~95 s a mais por caso.
+    regra: true (todos), false (nenhum) ou "beta5" (só inclinações múltiplas de 5 graus)."""
+    if regra is True or regra is False:
+        return regra
+    if regra == "beta5":
+        return abs(p["beta"] / 5 - round(p["beta"] / 5)) < 1e-9
+    return False
+
+
 def abrir_motor(cfg, software, base):
     if software == "plaxis2d":
         from .plaxis2d import Plaxis2D
@@ -68,7 +78,7 @@ def abrir_motor(cfg, software, base):
         senha = c.get("senha") or open(os.path.join(base, c["senha_arquivo"]), encoding="utf-8").read().strip()
         return Plaxis2D(c.get("porta", 10000), senha, host=c.get("host", "localhost"), malha=c.get("malha", 0.035),
                         max_passos=c.get("max_passos", 200), porta_output=c.get("porta_output"),
-                        com_campo=c.get("campo", False), salvar_projeto=c.get("salvar_projeto", False))
+                        com_campo=False, salvar_projeto=c.get("salvar_projeto", False))
     from .slide2 import Slide2
     c = cfg["slide2"]
     raiz = os.path.join(base, c.get("raiz", os.path.join("vendor", "slide2-automacao")))  # relativo à pasta
@@ -109,13 +119,16 @@ def main(argv=None):
             break
         eid, cid, var, params = row
         p = json.loads(params)
+        kw = {}
+        if software == "plaxis2d":
+            kw["com_campo"] = quer_campo(cfg.get("plaxis", {}).get("campo", False), p)
         pasta = os.path.join(saida, software, cid[:2], f"{cid}_{var}")
         os.makedirs(pasta, exist_ok=True)
         status(con, software, st_path, {"estado": "rodando", "caso": cid, "variante": var, "feitos_nesta_sessao": feitos,
                                         "erros_nesta_sessao": erros})
         t0 = time.time()
         try:
-            r = motor.rodar(p, var, pasta)
+            r = motor.rodar(p, var, pasta, **kw)
             gravar(con, eid, "ok", r, duracao=round(time.time() - t0, 2))
             feitos += 1
             falhas_seguidas = 0
