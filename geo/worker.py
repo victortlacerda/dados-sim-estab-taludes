@@ -120,6 +120,10 @@ def main(argv=None):
         eid, cid, var, params = row
         p = json.loads(params)
         kw = {}
+        if software == "plaxis2d" and K.sem_coesao(p):
+            gravar(con, eid, "pulado", erro="c' = 0: referência analítica (talude infinito), sem PLAXIS")
+            log.write(f"{agora()} pulado {cid} {var} (c' = 0)\n")
+            continue
         if software == "plaxis2d":
             kw["com_campo"] = quer_campo(cfg.get("plaxis", {}).get("campo", False), p)
         pasta = os.path.join(saida, software, cid[:2], f"{cid}_{var}")

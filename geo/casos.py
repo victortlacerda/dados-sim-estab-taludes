@@ -81,6 +81,11 @@ def id_caso(params):
     return hashlib.sha1(txt.encode()).hexdigest()[:16]
 
 
+def sem_coesao(p):
+    """Talude sem coesão (c' = 0 em todos os solos): não vai para o PLAXIS (ver docs/parametros.md, seção 13)."""
+    return all(m["c"] <= 0 for m in p["materiais"].values())
+
+
 def inserir(con, camada, lista, softwares, prioridade=100, filtro=None):
     """filtro(caso_id, software, variante) -> bool decide se a execução entra na fila."""
     agora = datetime.now().isoformat(timespec="seconds")
@@ -91,6 +96,8 @@ def inserir(con, camada, lista, softwares, prioridade=100, filtro=None):
                           (cid, camada, json.dumps(p, sort_keys=True), agora))
         n_novos += cur.rowcount
         for sw in softwares:
+            if sw == "plaxis2d" and sem_coesao(p):
+                continue
             for var in VARIANTES[sw]:
                 if filtro and not filtro(cid, sw, var):
                     continue

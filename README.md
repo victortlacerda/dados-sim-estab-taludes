@@ -37,6 +37,9 @@ controle.py (painel) ┘  lê ordens em comandos/*.txt e responde em comandos/re
 | C | n, multicamadas por Latin Hypercube | os dois |
 | S | 72, sensibilidade a E (10, 30, 100 MPa) e ν (0,25–0,35) | PLAXIS |
 
+Taludes sem coesão (c′ = 0) rodam só no Slide: no PLAXIS a redução de resistência não estabiliza e a
+resposta exata é o talude infinito (ver [docs/parametros.md](docs/parametros.md), seção 13).
+
 Coesão mínima de 0,1 kPa nos dois programas (com c = 0 a busca do Slide persegue superfícies de
 profundidade zero e não termina).
 

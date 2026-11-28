@@ -218,6 +218,25 @@ Padrão adotado: `"beta5"`.
 | Taludes com FS < 1 (β ≥ 45° com coesão baixa) voltavam do PLAXIS com ΣMsf = 0: a fase inicial não acha equilíbrio | resistência majorada por F (2, 4, 8) só para a fase inicial; FS = ΣMsf / F (ver plaxis2d-automacao) |
 | A busca não circular (Path Search) vinha sem otimização e às vezes achava FS maior que a circular (ex.: 3,95 contra 3,20) | troca para Auto Refine não circular, que otimiza a superfície |
 
+## 13. Taludes sem coesão (c′ = 0) não vão para o PLAXIS
+
+**Decisão (28/11/2026):** casos com c′ = 0 em todos os solos rodam só no Slide. No PLAXIS, eles são
+gravados como `pulado` e não entram na comparação por elementos finitos.
+
+**Por quê:** com c′ = 0 a ruptura tende a uma superfície rasa, paralela à face, e na redução de
+resistência do PLAXIS (sobretudo com ψ = 0) o ΣMsf sobe devagar sem estabilizar até o limite de passos.
+No piloto, o talude de 15°, seco, φ′ = 35° levou 738 s com ψ = 0, contra 45 s com ψ = φ′, e o de 45°
+(FS ≈ 0,73) passou de 10 minutos. Na camada B, os 244 casos com λ = 0 (6,7 %) custariam uns 4 dias de
+máquina, sem acrescentar informação: para talude seco sem coesão a resposta exata é o talude infinito,
+
+FS = tan φ′ / tan β,
+
+que o Slide já reproduz no banco (ex.: β = 30°, φ′ = 35°: infinito 1,21; Morgenstern-Price 1,25).
+
+**No artigo:** o caso c′ = 0 entra como referência analítica (talude infinito) e como resultado de
+equilíbrio limite; a comparação com elementos finitos começa em λ = 0,02 (coesão pequena, mas real).
+Os resultados de PLAXIS com c′ = 0 que já existiam no piloto ficam no banco, marcados pela camada.
+
 ## Referências
 
 - Griffiths, D. V.; Lane, P. A. (1999). Slope stability analysis by finite elements. Géotechnique, 49(3).
