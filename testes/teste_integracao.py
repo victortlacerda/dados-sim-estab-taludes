@@ -27,7 +27,7 @@ def test_contagens():
     nA = sum(1 for _ in K.gerar_A())
     nB = sum(1 for _ in K.gerar_B())
     print(f"camada A: {nA} casos | camada B: {nB} casos")
-    assert nA == 4 * 61 * 3 * 8 * 7 * 4 and nB == 61 * 15 * 4
+    assert nA == 7 * 61 * 3 * 8 * 8 * 4 and nB == 61 * 15 * 4
 
 
 def test_worker_ponta_a_ponta():

@@ -10,6 +10,7 @@ Uso:
     python -m geo.casos gerar banco.sqlite B          # adimensional beta x lambda x NA (LEM + FEM)
     python -m geo.casos gerar banco.sqlite B-sobol --n 2048
     python -m geo.casos gerar banco.sqlite C --n 5000 # multicamadas, Latin Hypercube
+    python -m geo.casos gerar banco.sqlite S          # sensibilidade a E e nu (PLAXIS)
     python -m geo.casos gerar banco.sqlite piloto     # 50 casos variados para medir tempo
     python -m geo.casos resumo banco.sqlite
 """
@@ -62,9 +63,9 @@ def conectar(caminho):
     return con
 
 
-def material(nome, gamma, c, phi, gamma_sat=None):
+def material(nome, gamma, c, phi, gamma_sat=None, E=E_PADRAO, nu=NU_PADRAO):
     return {"nome": nome, "gamma": round(gamma, 4), "gamma_sat": round(gamma_sat or gamma + 2.0, 4),
-            "c": round(c, 4), "phi": round(phi, 4), "E": E_PADRAO, "nu": NU_PADRAO}
+            "c": round(c, 4), "phi": round(phi, 4), "E": E, "nu": nu}
 
 
 def caso_homogeneo(H, beta, gamma, c, phi, hw_rel):
@@ -102,11 +103,11 @@ NA_REL = [None, 0.0, 0.5, 1.0]
 
 def gerar_A():
     """Fatorial completo dimensional, para o Slide2 (rápido)."""
-    Hs = [5.0, 10.0, 20.0, 40.0]
+    Hs = [2.0, 3.0, 4.0, 5.0, 10.0, 20.0, 40.0]
     betas = [float(b) for b in range(15, 76)]
     gammas = [16.0, 18.0, 20.0]
     cs = [0.0, 2.0, 5.0, 10.0, 15.0, 20.0, 30.0, 50.0]
-    phis = [15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+    phis = [10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
     for H, b, g, c, f, na in itertools.product(Hs, betas, gammas, cs, phis, NA_REL):
         if c == 0 and f == 0:
             continue
@@ -131,10 +132,10 @@ def gerar_B_sobol(n, semente=1):
     from scipy.stats import qmc
     s = qmc.Sobol(d=6, scramble=True, seed=semente).random(n)
     for u in s:
-        H = 5.0 + 35.0 * u[0]
+        H = 2.0 * 20.0 ** u[0]              # log-uniforme de 2 a 40 m
         b = 15.0 + 60.0 * u[1]
         g = 15.0 + 6.0 * u[2]
-        f = 15.0 + 30.0 * u[3]
+        f = 10.0 + 35.0 * u[3]
         c = 50.0 * u[4] ** 2               # mais casos com c baixo
         na = NA_REL[min(int(u[5] * 4), 3)]
         p = caso_homogeneo(round(H, 3), round(b, 3), round(g, 3), round(c, 3), round(f, 3), na)
@@ -186,6 +187,19 @@ def gerar_C(n, semente=2):
                "na": None if na is None else {"hw": round(na * H, 4), "hw_rel": na}, "tipo": tipo}
 
 
+def gerar_S():
+    """Sensibilidade a E e nu (só PLAXIS): 8 taludes-base x E (10, 30, 100 MPa) x nu (0,25; 0,30; 0,35).
+    Mostra que o FS por redução de resistência quase não depende da rigidez."""
+    bases = [(10.0, b, c, f, na) for b in (30.0, 60.0) for c, f in ((5.0, 25.0), (20.0, 35.0)) for na in (None, 0.5)]
+    for H, b, c, f, na in bases:
+        for E in (10000.0, 30000.0, 100000.0):
+            for nu in (0.25, 0.30, 0.35):
+                p = caso_homogeneo(H, b, 18.0, c, f, na)
+                p["materiais"]["solo"].update(E=E, nu=nu)
+                p["sensibilidade"] = {"E": E, "nu": nu}
+                yield p
+
+
 def gerar_piloto():
     """50 casos espalhados: extremos de beta, c, phi, NA e algumas multicamadas."""
     lista = []
@@ -228,10 +242,12 @@ def main(argv=None):
             n = inserir(con, "B-sobol", gerar_B_sobol(a.n), ["plaxis2d", "slide2"], prioridade=250)
         elif a.camada == "C":
             n = inserir(con, "C", gerar_C(a.n), ["plaxis2d", "slide2"], prioridade=400)
+        elif a.camada == "S":
+            n = inserir(con, "S", gerar_S(), ["plaxis2d"], prioridade=150)
         elif a.camada == "piloto":
             n = inserir(con, "piloto", gerar_piloto(), ["plaxis2d", "slide2"], prioridade=10)
         else:
-            sys.exit("camada: A, B, B-sobol, C ou piloto")
+            sys.exit("camada: A, B, B-sobol, C, S ou piloto")
         print(f"{n} casos novos em {a.camada}")
     resumo(con)
 

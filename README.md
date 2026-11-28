@@ -27,10 +27,11 @@ controle.py (painel) ┘  lê ordens em comandos/*.txt e responde em comandos/re
 | Camada | Casos | Programas |
 |---|---|---|
 | piloto | 50 | os dois |
-| A | 163.968, fatorial dimensional (H, β 15–75°, γ, c′, φ′, NA) | Slide |
+| A | 327.936, fatorial dimensional (H 2–40 m, β 15–75°, γ, c′, φ′ 10–45°, NA) | Slide |
 | B | 3.660, β × λ × NA (λ = c′ / γ H tan φ′) | os dois; PLAXIS com ψ = 0 e ψ = φ |
 | B-sobol | n, amostra Sobol no espaço dimensional | os dois |
 | C | n, multicamadas por Latin Hypercube | os dois |
+| S | 72, sensibilidade a E (10, 30, 100 MPa) e ν (0,25–0,35) | PLAXIS |
 
 Coesão mínima de 0,1 kPa nos dois programas (com c = 0 a busca do Slide persegue superfícies de
 profundidade zero e não termina).
