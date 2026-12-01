@@ -139,3 +139,17 @@ projeto anterior só depois do `view()` e limitar a extração a 180 s.
 **Motivo:** 104 casos seguidos ficaram sem campo (a porta devolvida não era reconhecida) e um caso
 ficou 49 min preso numa janela de erro do Output. Os 104 foram refeitos.
 **Onde:** `plaxis2d-automacao`, `campo`.
+
+### D21 — Vigia da janela de erro do Output e novo salvamento depois do cálculo
+**Data:** 2026-12-01
+**Decisão:** salvar o projeto também depois do cálculo, antes do `view()`, e rodar junto do worker um
+vigia que clica em OK na janela "Failed to load project in Output" do PLAXIS.
+**Motivo:** essa janela modal parava o Input até alguém clicar: em três dias, o lote ficou parado
+seis vezes, de 5 a 12 horas cada (603 casos feitos, previsão da camada B empurrada para 07/12).
+**Onde:** `plaxis2d-automacao`, `vigia.py` e `rodar`; `geo/worker.py`.
+
+### D22 — Tempo máximo do Slide de 120 s para 300 s
+**Data:** 2026-12-01
+**Decisão:** aumentar o limite de cada cálculo do Slide e refazer os que estouraram.
+**Motivo:** 112 execuções da camada B (busca não circular otimizada) passaram de 120 s.
+**Onde:** `config.json`.

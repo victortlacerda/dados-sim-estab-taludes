@@ -15,7 +15,7 @@
   "slide2": {
     "raiz": "vendor\\slide2-automacao",
     "aslide": "C:\\Users\\User\\Desktop\\Slide\\aslidew.exe",
-    "timeout": 120
+    "timeout": 300
   },
   "python": {
     "geral": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",

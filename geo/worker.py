@@ -161,6 +161,14 @@ def main(argv=None):
         if k:
             log.write(f"{agora()} {k} resultados não circulares sem Fellenius e Bishop\n")
 
+    vigia = None
+    if software == "plaxis2d":   # fecha a janela "Failed to load project in Output" (ver plaxis2d.vigia)
+        try:
+            from . import plaxis2d as _p  # noqa: F401 - põe vendor/plaxis2d-automacao no caminho
+            from plaxis2d import Vigia
+            vigia = Vigia(5.0, lambda m: log.write(f"{agora()} {m}\n")).iniciar()
+        except Exception as e:  # noqa: BLE001
+            log.write(f"{agora()} vigia não iniciou: {e}\n")
     motor, falhas_seguidas, feitos, erros, t_ini = None, 0, 0, 0, time.time()
     while not os.path.exists(parar) and (max_casos is None or feitos + erros < max_casos):
         if motor is None:
