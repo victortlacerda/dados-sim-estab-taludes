@@ -11,17 +11,25 @@ Comandos aceitos (um por arquivo, uma linha):
     reiniciar_plaxis          fecha o PLAXIS 2D (Input e Output) e abre de novo com o servidor
                               na porta do config e a senha de senha_plaxis.txt
     liberar <software>        apaga o pedido de parada
+    ciclo on|off|agora        reinício automático do PLAXIS (padrão: ligado, a cada
+                              config.json -> ciclo_plaxis.horas, 1 h). "agora" faz um ciclo já.
     estado                    grava o estado dos workers
     atualizar                 extrai atualizacao.zip (código novo do geo/) sobre a pasta
     sair                      fecha este painel
 
 Qualquer outra coisa é recusada. A resposta vai para comandos/resposta_<arquivo>.txt.
 Para desligar: feche esta janela ou mande o comando `sair`.
+
+Ciclo automático do PLAXIS (só com o painel aberto): a cada N horas o painel pede a parada do
+worker, espera o caso atual terminar (até 20 min; depois encerra), fecha e reabre o PLAXIS com
+o servidor e religa o worker. Se você pausou (PARAR_plaxis2d.txt seu, ou PAUSAR.bat), o ciclo não
+mexe em nada. Registro em ciclo_plaxis.txt.
 """
 import json
 import os
 import subprocess
 import sys
+import threading
 import time
 import zipfile
 from datetime import datetime
@@ -33,12 +41,103 @@ GERAL = CFG["python"]["geral"]
 PASTA = os.path.join(AQUI, "comandos")
 os.makedirs(PASTA, exist_ok=True)
 workers = {}
+CICLO = {"ligado": CFG.get("ciclo_plaxis", {}).get("ligado", True),
+         "horas": float(CFG.get("ciclo_plaxis", {}).get("horas", 1.0)),
+         "espera_min": float(CFG.get("ciclo_plaxis", {}).get("espera_min", 20)),
+         "agora": threading.Event(), "trava": threading.Lock()}
+MARCA_CICLO = "ciclo automatico"
 
 
 def rodar(args, saida):
     with open(saida, "w", encoding="utf-8") as f:
         r = subprocess.run(args, cwd=AQUI, stdout=f, stderr=subprocess.STDOUT, timeout=3600)
     return r.returncode
+
+
+def reiniciar_plaxis(resp):
+    exe = CFG["plaxis"].get("exe", r"C:\Program Files\Bentley\Plaxis2D\Plaxis2DXInput.exe")
+    senha = open(os.path.join(AQUI, CFG["plaxis"]["senha_arquivo"]), encoding="utf-8").read().strip()
+    porta = str(CFG["plaxis"].get("porta", 10000))
+    with open(resp, "w", encoding="utf-8") as f:
+        for im in ("Plaxis2DXInput.exe", "Plaxis2DOutput.exe"):
+            subprocess.run(["taskkill", "/F", "/IM", im], stdout=f, stderr=subprocess.STDOUT)
+    time.sleep(5)
+    subprocess.Popen([exe, f"--AppServerPort={porta}", f"--AppServerPassword={senha}"], cwd=os.path.dirname(exe))
+    time.sleep(40)
+    return f"PLAXIS 2D reaberto com servidor na porta {porta}"
+
+
+def worker_vivo(sw):
+    """True se algum worker desse software segura a trava (vale também para os abertos pelo CONTINUAR.bat)."""
+    f = open(os.path.join(AQUI, f".trava_{sw}"), "a+")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+        return False
+    except OSError:
+        return True
+    finally:
+        f.close()
+
+
+def registrar(msg):
+    linha = f"{datetime.now().isoformat(timespec='seconds')} {msg}"
+    print(linha)
+    with open(os.path.join(AQUI, "ciclo_plaxis.txt"), "a", encoding="utf-8") as f:
+        f.write(linha + "\n")
+
+
+def um_ciclo():
+    """Pausa o worker do PLAXIS, reinicia o PLAXIS e religa o worker. Respeita a pausa do usuário."""
+    parar = os.path.join(AQUI, "PARAR_plaxis2d.txt")
+    if os.path.exists(parar):
+        registrar("ciclo pulado: o PLAXIS está pausado por você (PARAR_plaxis2d.txt)")
+        return
+    if not worker_vivo("plaxis2d"):
+        registrar("ciclo pulado: o worker do PLAXIS não está rodando")
+        return
+    with open(parar, "w", encoding="utf-8") as f:
+        f.write(MARCA_CICLO)
+    registrar("ciclo: parada pedida, esperando o caso atual terminar")
+    limite = time.time() + CICLO["espera_min"] * 60
+    while worker_vivo("plaxis2d") and time.time() < limite:
+        time.sleep(10)
+    if worker_vivo("plaxis2d"):
+        registrar(f"ciclo: o caso passou de {CICLO['espera_min']:g} min; worker encerrado")
+        executar("matar plaxis2d", os.path.join(PASTA, "resposta_ciclo_matar.txt.saida"))
+        time.sleep(5)
+    registrar("ciclo: " + reiniciar_plaxis(os.path.join(PASTA, "resposta_ciclo_reiniciar.txt.saida")))
+    try:   # só tira a parada se for a do ciclo (se você pausou no meio, a sua fica)
+        if open(parar, encoding="utf-8").read().strip() == MARCA_CICLO:
+            os.remove(parar)
+    except OSError:
+        pass
+    if os.path.exists(parar):
+        registrar("ciclo: você pausou durante o ciclo; worker não religado")
+        return
+    registrar("ciclo: " + executar("worker plaxis2d", ""))
+
+
+def laco_ciclo():
+    proximo = time.time() + CICLO["horas"] * 3600
+    while True:
+        pedido = CICLO["agora"].wait(30)
+        if pedido or (CICLO["ligado"] and time.time() >= proximo):
+            CICLO["agora"].clear()
+            with CICLO["trava"]:
+                try:
+                    um_ciclo()
+                except Exception as e:  # noqa: BLE001 - o ciclo nunca derruba o painel
+                    registrar(f"ciclo falhou: {type(e).__name__}: {e}")
+            proximo = time.time() + CICLO["horas"] * 3600
 
 
 def executar(linha, resp):
@@ -77,16 +176,13 @@ def executar(linha, resp):
         workers.pop(sw, None)
         return f"matar {sw}: código {rc} (pids em {os.path.basename(resp)})"
     if cmd == "reiniciar_plaxis":
-        exe = CFG["plaxis"].get("exe", r"C:\Program Files\Bentley\Plaxis2D\Plaxis2DXInput.exe")
-        senha = open(os.path.join(AQUI, CFG["plaxis"]["senha_arquivo"]), encoding="utf-8").read().strip()
-        porta = str(CFG["plaxis"].get("porta", 10000))
-        with open(resp, "w", encoding="utf-8") as f:
-            for im in ("Plaxis2DXInput.exe", "Plaxis2DOutput.exe"):
-                subprocess.run(["taskkill", "/F", "/IM", im], stdout=f, stderr=subprocess.STDOUT)
-        time.sleep(5)
-        subprocess.Popen([exe, f"--AppServerPort={porta}", f"--AppServerPassword={senha}"], cwd=os.path.dirname(exe))
-        time.sleep(40)
-        return f"PLAXIS 2D reaberto com servidor na porta {porta}"
+        return reiniciar_plaxis(resp)
+    if cmd == "ciclo" and arg and arg[0] in ("on", "off", "agora"):
+        if arg[0] == "agora":
+            CICLO["agora"].set()
+            return "ciclo pedido agora"
+        CICLO["ligado"] = arg[0] == "on"
+        return f"ciclo {'ligado' if CICLO['ligado'] else 'desligado'} (a cada {CICLO['horas']:g} h)"
     if cmd == "liberar" and arg and arg[0] in PY:
         f = os.path.join(AQUI, f"PARAR_{arg[0]}.txt")
         if os.path.exists(f):
@@ -109,7 +205,10 @@ def executar(linha, resp):
 
 def main():
     print(__doc__)
-    print(f"Painel ativo em {PASTA}\n")
+    print(f"Painel ativo em {PASTA}")
+    print(f"Ciclo automático do PLAXIS: {'ligado' if CICLO['ligado'] else 'desligado'}, "
+          f"a cada {CICLO['horas']:g} h (registro em ciclo_plaxis.txt)\n")
+    threading.Thread(target=laco_ciclo, daemon=True).start()
     while True:
         for nome in sorted(os.listdir(PASTA)):
             if not nome.endswith(".txt") or nome.startswith("resposta_"):

@@ -20,8 +20,8 @@ Os caminhos ficam em `config.json` (modelo em `config.exemplo.json`).
 
 | Atalho | O que faz |
 |---|---|
-| `ABRIR_PLAXIS_SERVIDOR.bat` | abre o PLAXIS 2D com o servidor de scripts na porta 10000; clique em **Continue** no aviso de licença |
-| `CONTROLE.bat` | abre o painel, que executa ordens deixadas em `comandos\*.txt` (lista fixa, ver abaixo) |
+| `ABRIR_PLAXIS_SERVIDOR.bat` | abre o PLAXIS 2D com o servidor de scripts na porta 10000; clique em **Continue** no aviso de licença (ou desmarque "Show on startup" para ele não aparecer mais) |
+| `CONTROLE.bat` | abre o painel, que executa ordens deixadas em `comandos\*.txt` (lista fixa, ver abaixo) e reinicia o PLAXIS sozinho a cada 1 h (D23); a janela não aceita digitação |
 | `CONTINUAR.bat` | retoma os dois lotes de onde pararam |
 | `PAUSAR.bat` | cada programa termina o cálculo atual (1 a 2 min) e para; nada se perde |
 | `PROGRESSO.bat` | tabela feitos / total por camada e programa, com previsão de término |
@@ -30,6 +30,7 @@ Os caminhos ficam em `config.json` (modelo em `config.exemplo.json`).
 
 | Ordem | Efeito |
 |---|---|
+| `ciclo on` / `ciclo off` / `ciclo agora` | liga, desliga ou dispara já o reinício automático do PLAXIS (registro em `ciclo_plaxis.txt`) |
 | `gerar <camada> [n]` | cria os casos de uma camada (piloto, A, B, B-sobol, C, S) e a fila |
 | `worker <programa> [max]` | inicia o lote de `plaxis2d` ou `slide2` (com `max`, para depois de max cálculos) |
 | `parar <programa>` / `liberar <programa>` | pede a parada / apaga o pedido |

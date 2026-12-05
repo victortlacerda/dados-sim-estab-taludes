@@ -20,5 +20,10 @@
   "python": {
     "geral": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
     "plaxis": "C:\\ProgramData\\Seequent\\PLAXIS Python Distribution V3\\python\\python.exe"
+  },
+  "ciclo_plaxis": {
+    "ligado": true,
+    "horas": 1.0,
+    "espera_min": 20
   }
 }

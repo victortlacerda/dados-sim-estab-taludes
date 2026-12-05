@@ -153,3 +153,13 @@ seis vezes, de 5 a 12 horas cada (603 casos feitos, previsão da camada B empurr
 **Decisão:** aumentar o limite de cada cálculo do Slide e refazer os que estouraram.
 **Motivo:** 112 execuções da camada B (busca não circular otimizada) passaram de 120 s.
 **Onde:** `config.json`.
+
+### D23 — Reinício automático do PLAXIS a cada 1 h
+**Data:** 2026-12-05
+**Decisão:** o painel (`controle.py`) faz um ciclo a cada `ciclo_plaxis.horas` (1 h): pede a parada do
+worker, espera o caso atual (até 20 min, depois encerra), fecha e reabre o PLAXIS com o servidor e
+religa o worker. Comandos `ciclo on`, `ciclo off` e `ciclo agora`; registro em `ciclo_plaxis.txt`.
+**Motivo:** com horas de uso o PLAXIS fica lento ou trava (Output que não abre, servidor que cai) e o
+lote parava até alguém reiniciar à mão.
+**Regras:** se existe um `PARAR_plaxis2d.txt` do usuário (PAUSAR.bat), o ciclo não mexe em nada;
+se o usuário pausar durante o ciclo, o worker não é religado. Só funciona com o painel aberto.
