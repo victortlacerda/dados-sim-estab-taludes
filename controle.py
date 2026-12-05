@@ -22,9 +22,9 @@ Para desligar: feche esta janela ou mande o comando `sair`.
 Quando controle.py é atualizado, o painel se reabre sozinho com o código novo.
 
 Ciclo automático do PLAXIS (só com o painel aberto): a cada N horas o painel pede a parada do
-worker, espera o caso atual terminar (até 20 min; depois encerra), fecha e reabre o PLAXIS com
+worker, espera o caso atual terminar (espera_min, 45 min; depois encerra), fecha e reabre o PLAXIS com
 o servidor e religa o worker. Se você pausou (PARAR_plaxis2d.txt seu, ou PAUSAR.bat), o ciclo não
-mexe em nada. Se o status do PLAXIS ficar parado mais de travado_min (20 min), o ciclo é feito na
+mexe em nada. Se o status do PLAXIS ficar parado mais de travado_min (45 min), o ciclo é feito na
 hora, sem esperar (caso travado). Registro em ciclo_plaxis.txt.
 """
 import json
