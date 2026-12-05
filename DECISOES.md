@@ -163,3 +163,12 @@ religa o worker. Comandos `ciclo on`, `ciclo off` e `ciclo agora`; registro em `
 lote parava até alguém reiniciar à mão.
 **Regras:** se existe um `PARAR_plaxis2d.txt` do usuário (PAUSAR.bat), o ciclo não mexe em nada;
 se o usuário pausar durante o ciclo, o worker não é religado. Só funciona com o painel aberto.
+
+### D24 — Caso travado detectado pelo status e painel que se reabre sozinho
+**Data:** 2026-12-05
+**Decisão:** se o `status_plaxis2d.json` não muda há mais de `travado_min` (45 min), o painel faz o
+ciclo na hora, encerrando o worker sem esperar. A espera normal do ciclo passou para 45 min, para não
+cortar casos longos legítimos (λ ≥ 1). Um ciclo interrompido pelo fechamento do painel é terminado
+quando ele abre de novo. O painel se reabre sozinho quando `controle.py` muda.
+**Motivo:** em 05/12 um caso travou às 11:44 e só seria destravado no ciclo seguinte, depois de
+1 h de espera mais 20 min.

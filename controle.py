@@ -19,11 +19,13 @@ Comandos aceitos (um por arquivo, uma linha):
 
 Qualquer outra coisa é recusada. A resposta vai para comandos/resposta_<arquivo>.txt.
 Para desligar: feche esta janela ou mande o comando `sair`.
+Quando controle.py é atualizado, o painel se reabre sozinho com o código novo.
 
 Ciclo automático do PLAXIS (só com o painel aberto): a cada N horas o painel pede a parada do
 worker, espera o caso atual terminar (até 20 min; depois encerra), fecha e reabre o PLAXIS com
 o servidor e religa o worker. Se você pausou (PARAR_plaxis2d.txt seu, ou PAUSAR.bat), o ciclo não
-mexe em nada. Registro em ciclo_plaxis.txt.
+mexe em nada. Se o status do PLAXIS ficar parado mais de travado_min (20 min), o ciclo é feito na
+hora, sem esperar (caso travado). Registro em ciclo_plaxis.txt.
 """
 import json
 import os
@@ -44,6 +46,7 @@ workers = {}
 CICLO = {"ligado": CFG.get("ciclo_plaxis", {}).get("ligado", True),
          "horas": float(CFG.get("ciclo_plaxis", {}).get("horas", 1.0)),
          "espera_min": float(CFG.get("ciclo_plaxis", {}).get("espera_min", 20)),
+         "travado_min": float(CFG.get("ciclo_plaxis", {}).get("travado_min", 20)),
          "agora": threading.Event(), "trava": threading.Lock()}
 MARCA_CICLO = "ciclo automatico"
 
@@ -95,46 +98,70 @@ def registrar(msg):
         f.write(linha + "\n")
 
 
-def um_ciclo():
-    """Pausa o worker do PLAXIS, reinicia o PLAXIS e religa o worker. Respeita a pausa do usuário."""
+def parada_do_ciclo(parar):
+    try:
+        return open(parar, encoding="utf-8").read().strip() == MARCA_CICLO
+    except OSError:
+        return False
+
+
+def um_ciclo(espera_min=None, sobra=False):
+    """Pausa o worker do PLAXIS, reinicia o PLAXIS e religa o worker. Respeita a pausa do usuário.
+    espera_min=0: caso travado, encerra o worker na hora. sobra=True: termina um ciclo que ficou pela metade."""
     parar = os.path.join(AQUI, "PARAR_plaxis2d.txt")
-    if os.path.exists(parar):
+    if os.path.exists(parar) and not (sobra and parada_do_ciclo(parar)):
         registrar("ciclo pulado: o PLAXIS está pausado por você (PARAR_plaxis2d.txt)")
         return
-    if not worker_vivo("plaxis2d"):
+    if not sobra and not worker_vivo("plaxis2d"):
         registrar("ciclo pulado: o worker do PLAXIS não está rodando")
         return
     with open(parar, "w", encoding="utf-8") as f:
         f.write(MARCA_CICLO)
-    registrar("ciclo: parada pedida, esperando o caso atual terminar")
-    limite = time.time() + CICLO["espera_min"] * 60
+    espera = CICLO["espera_min"] if espera_min is None else espera_min
+    registrar("ciclo: parada pedida, esperando o caso atual terminar" if espera else
+              "ciclo: caso travado, encerrando o worker")
+    limite = time.time() + espera * 60
     while worker_vivo("plaxis2d") and time.time() < limite:
         time.sleep(10)
     if worker_vivo("plaxis2d"):
-        registrar(f"ciclo: o caso passou de {CICLO['espera_min']:g} min; worker encerrado")
+        registrar(f"ciclo: worker encerrado depois de {espera:g} min de espera")
         executar("matar plaxis2d", os.path.join(PASTA, "resposta_ciclo_matar.txt.saida"))
         time.sleep(5)
     registrar("ciclo: " + reiniciar_plaxis(os.path.join(PASTA, "resposta_ciclo_reiniciar.txt.saida")))
-    try:   # só tira a parada se for a do ciclo (se você pausou no meio, a sua fica)
-        if open(parar, encoding="utf-8").read().strip() == MARCA_CICLO:
-            os.remove(parar)
-    except OSError:
-        pass
+    if parada_do_ciclo(parar):   # só tira a parada se for a do ciclo (se você pausou no meio, a sua fica)
+        os.remove(parar)
     if os.path.exists(parar):
         registrar("ciclo: você pausou durante o ciclo; worker não religado")
         return
     registrar("ciclo: " + executar("worker plaxis2d", ""))
 
 
+def travado():
+    """True se o worker está vivo mas o status não muda há mais de travado_min (um caso preso)."""
+    st = os.path.join(AQUI, "status_plaxis2d.json")
+    try:
+        idade = time.time() - os.path.getmtime(st)
+    except OSError:
+        return False
+    return idade > CICLO["travado_min"] * 60 and worker_vivo("plaxis2d")
+
+
 def laco_ciclo():
     proximo = time.time() + CICLO["horas"] * 3600
+    parar = os.path.join(AQUI, "PARAR_plaxis2d.txt")
+    if parada_do_ciclo(parar):   # o painel foi fechado no meio de um ciclo: termina o ciclo
+        with CICLO["trava"]:
+            um_ciclo(espera_min=CICLO["espera_min"], sobra=True)
     while True:
         pedido = CICLO["agora"].wait(30)
-        if pedido or (CICLO["ligado"] and time.time() >= proximo):
+        preso = CICLO["ligado"] and not os.path.exists(parar) and travado()
+        if pedido or preso or (CICLO["ligado"] and time.time() >= proximo):
             CICLO["agora"].clear()
+            if preso:
+                registrar(f"o status do PLAXIS não muda há mais de {CICLO['travado_min']:g} min")
             with CICLO["trava"]:
                 try:
-                    um_ciclo()
+                    um_ciclo(espera_min=0 if preso else None)
                 except Exception as e:  # noqa: BLE001 - o ciclo nunca derruba o painel
                     registrar(f"ciclo falhou: {type(e).__name__}: {e}")
             proximo = time.time() + CICLO["horas"] * 3600
@@ -209,7 +236,11 @@ def main():
     print(f"Ciclo automático do PLAXIS: {'ligado' if CICLO['ligado'] else 'desligado'}, "
           f"a cada {CICLO['horas']:g} h (registro em ciclo_plaxis.txt)\n")
     threading.Thread(target=laco_ciclo, daemon=True).start()
+    versao = os.path.getmtime(os.path.abspath(__file__))
     while True:
+        if os.path.getmtime(os.path.abspath(__file__)) != versao and not CICLO["trava"].locked():
+            print("controle.py mudou: reabrindo o painel com o código novo")
+            os.execv(sys.executable, [sys.executable] + sys.argv)
         for nome in sorted(os.listdir(PASTA)):
             if not nome.endswith(".txt") or nome.startswith("resposta_"):
                 continue

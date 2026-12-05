@@ -24,6 +24,7 @@
   "ciclo_plaxis": {
     "ligado": true,
     "horas": 1.0,
-    "espera_min": 20
+    "espera_min": 45,
+    "travado_min": 45
   }
 }
