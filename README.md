@@ -50,11 +50,9 @@ série de artigos comparando os métodos: o primeiro é **LEM × FEM variando a 
 
 ---
 
-# Rascunho do artigo 1 (LEM × FEM) — formato COBRAMSEG 2026
+# Rascunho do artigo 1 (LEM × FEM)
 
-> Regras em [`docs/COBRAMSEG2026.md`](docs/COBRAMSEG2026.md): **4 a 8 páginas**, template oficial, sem divulgação comercial, resumo + abstract, referências ABNT. Texto entre **[colchetes]** indica o que falta escrever; o restante já é texto de rascunho a partir dos resultados do repositório.
-
-**Tema do congresso sugerido:** Estabilidade de taludes / modelagem numérica
+> Texto entre **[colchetes]** indica o que falta escrever; o restante já é texto de rascunho a partir dos resultados do repositório.
 
 **Título:** Equilíbrio limite × elementos finitos em taludes homogêneos: diferença do fator de segurança em função da inclinação e do parâmetro λ
 
@@ -64,7 +62,7 @@ série de artigos comparando os métodos: o primeiro é **LEM × FEM variando a 
 
 ## RESUMO
 
-[RESUMO — um parágrafo com contexto, objetivo, método, principais números e conclusão; mesmo conteúdo do abstract; conferir o limite de palavras no template (sugestão: até 200 palavras)]
+[RESUMO — um parágrafo com contexto, objetivo, método, principais números e conclusão; mesmo conteúdo do abstract; sugestão: até 200 palavras]
 
 [RESUMO — escrever quando a camada B terminar; estrutura: contexto → banco (n casos, nove métodos LEM, PLAXIS com ψ = 0 e ψ = φ′) → diferença mediana por método e onde cresce (β, λ, NA) → recomendação]
 
@@ -112,7 +110,7 @@ série de artigos comparando os métodos: o primeiro é **LEM × FEM variando a 
 
 [REFERÊNCIAS — ABNT NBR 6023, ordem alfabética; só o que for citado no texto. Lista de trabalho em [`referencias/REFERENCIAS.md`](referencias/REFERENCIAS.md)]
 
-## Orçamento de páginas (meta: 8 páginas no template)
+## Orçamento de páginas (estimativa)
 
 | parte | páginas | figuras/tabelas |
 |---|---|---|
