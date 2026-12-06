@@ -11,3 +11,8 @@ vendor/
 atualizacao.zip
 __pycache__/
 .trava_*
+*.pyc
+.pytest_cache/
+.venv/
+senha*.txt
+*.log

@@ -1,104 +1,126 @@
-# dados-sim-estab-taludes
+# dados-sim-estab-taludes — banco sintético de estabilidade de taludes: equilíbrio limite × elementos finitos
 
-Banco sintético de estabilidade de taludes: **equilíbrio limite (Slide) × elementos finitos (PLAXIS 2D)**,
-gerado sem interface, numa fila que roda sozinha no PC com as licenças. É a base de uma série de artigos
-técnicos comparando os métodos.
+> Série **artigos-dados** · pasta local `C:\Users\User\artigos-dados\geo-dados-sim` · situação em 06/12/2026: **fila rodando no PC (Slide 6.0 e PLAXIS 2D); camada B em andamento; primeiros resultados LEM × FEM**
 
-## Documentação (ler em ordem)
+## Tema
 
-| Capítulo | Assunto |
+Banco sintético de estabilidade de taludes com **equilíbrio limite (Slide 6.0)** e **elementos finitos (PLAXIS 2D,
+redução de resistência)**, gerado sem interface numa fila que roda sozinha no PC com as licenças. É a base de uma
+série de artigos comparando os métodos: o primeiro é **LEM × FEM variando a inclinação β e o parâmetro adimensional
+λ = c′/(γH tan φ′)**; o segundo, ábacos FS–β–λ.
+
+## Objetivos
+
+- Comparar o FS de nove métodos de equilíbrio limite com o FS por redução de resistência, com a mesma geometria.
+- Mapear onde a diferença LEM × FEM cresce (β, λ, NA, dilatância ψ).
+- Publicar o banco (com DOI) e ábacos FS–β–λ.
+
+## Procedimento
+
+1. Geometria paramétrica única para os dois programas (`geo/geometria.py`).
+2. Planejamento dos casos: piloto, A (fatorial), B (β × λ × NA), B-sobol, C (multicamadas), S (sensibilidade) (`geo/casos.py`).
+3. Fila retomável com Slide 6.0 e PLAXIS 2D (ψ = 0 e ψ = φ′) (`geo/worker.py`, `controle.py`).
+4. Validação: talude infinito, sensibilidade a E e ν, primeira comparação LEM × FEM (docs/07).
+
+## Principais resultados até agora
+
+- Talude infinito: os dois programas ficam a até 4 % da solução exata.
+- E e ν mudam o FS do PLAXIS em no máximo 1,15 %.
+- Camada B (206 casos, β = 15°–18°): Morgenstern-Price e Bishop ~ +1,7 % sobre o FEM (mediana); Fellenius −4,9 %.
+- Taludes muito resistentes (λ = 2): LEM 11 % a 16 % acima do FEM (hipótese: base rígida a 1,5 H).
+
+## Organização do repositório
+
+| caminho | conteúdo |
 |---|---|
-| [00 — Guia rápido](docs/00_guia_rapido.md) | pré-requisitos, atalhos, ordens do painel, onde fica cada saída |
-| [01 — Fundamentos de estabilidade](docs/01_fundamentos_estabilidade.md) | FS, Mohr-Coulomb em tensões efetivas, poropressão, talude infinito, análise dimensional e o parâmetro λ |
-| [02 — Equilíbrio limite](docs/02_equilibrio_limite.md) | método das fatias, os 9 métodos e suas hipóteses, buscas circular e não circular, por que Fellenius e Bishop só valem para círculo |
-| [03 — Elementos finitos](docs/03_elementos_finitos.md) | Mohr-Coulomb elastoplástico, dilatância (ψ = 0 e ψ = φ′), carregamento por gravidade, redução de resistência, FS < 1, campo de deformação |
-| [04 — Planejamento dos casos](docs/04_planejamento_dos_casos.md) | fatorial, redução adimensional, Sobol, Latin Hypercube, reprodutibilidade |
-| [05 — Parâmetros](docs/05_parametros.md) | faixas de cada variável, valores fixos, camadas do banco, tempo de máquina |
-| [06 — Banco de dados](docs/06_banco_de_dados.md) | tabelas, **dicionário de todos os campos**, arquivos do campo, exemplos de consulta |
-| [07 — Validação](docs/07_validacao.md) | talude infinito, sensibilidade a E e ν, primeira comparação LEM × FEM, verificações pendentes |
-| [08 — Limitações e próximos passos](docs/08_limitacoes.md) | o que o modelo não representa e roteiro |
-| [09 — Referências](docs/09_referencias.md) | bibliografia, com o que foi tirado de cada uma |
-| [DECISOES.md](DECISOES.md) | registro de todas as decisões e correções, com o motivo |
+| `README.md` | introdução e rascunho do Artigo 1 |
+| `ROADMAP.md` | etapas e próximos passos |
+| `DECISOES.md` | registro D01–D24 (+ organização) |
+| `geo/, controle.py, progresso.py` | código da fila |
+| `docs/` | capítulos 00–09 e manual técnico anterior |
+| `windows/` | atalhos .bat |
+| `figuras/` | figuras do artigo (ainda vazia: gerar quando a camada B terminar) |
+| `referencias/` | referências ABNT |
 
-## Como funciona
+## Relação com outros repositórios
 
-```
-casos.py ──► banco.sqlite (casos + fila) ──► worker.py ──► Slide 6.0 (aslidew.exe, ~4 s/modelo)
-                     ▲                            └─────► PLAXIS 2D 2024.2 (servidor de scripts, ~45 s/modelo)
-controle.py (painel) ┘  lê ordens em comandos/*.txt e responde em comandos/resposta_*.txt
-```
+- **Nome divergente:** no PC a pasta se chama `geo-dados-sim`; o repositório foi renomeado para `dados-sim-estab-taludes` (antes geo-dados-sim / geo-sintetico). Sugestão: renomear a pasta local quando a fila estiver parada.
+- Automação: `victortlacerda/slide2-automacao` e `victortlacerda/plaxis2d-automacao` (em `vendor/` no PC, fora do Git).
+- **dados-sim-forca-horizontal** segue o mesmo raciocínio LEM × FEM para estacas.
 
-| Arquivo | Função |
-|---|---|
-| `geo/geometria.py` | Talude paramétrico (H, β, camadas, NA), o mesmo para os dois programas |
-| `geo/casos.py` | Gera os casos (piloto, A, B, B-sobol, C) e cria a fila; `resetar` devolve erros à fila |
-| `geo/slide2.py` | Gera o `.slim` com a [slide2-automacao](https://github.com/victortlacerda/slide2-automacao) e calcula todos os métodos, busca circular e não circular |
-| `geo/plaxis2d.py` | Adaptador para o [plaxis2d-automacao](https://github.com/victortlacerda/plaxis2d-automacao): ψ = 0 e ψ = φ |
-| `geo/worker.py` | Roda a fila de um programa; retomável; grava `status_*.json` e `log_*.txt` |
-| `controle.py` | Painel: aceita só uma lista fixa de comandos (gerar, worker, parar, matar, resetar, atualizar, reiniciar_plaxis) |
-| `windows/` | `CONTROLE.bat` e atalhos de teste |
+---
 
-## Camadas do banco
+# Rascunho do artigo 1 (LEM × FEM) — formato COBRAMSEG 2026
 
-| Camada | Casos | Programas |
-|---|---|---|
-| piloto | 50 | os dois |
-| A | 69.888, fatorial dimensional (H 2–40 m, β 15–75° de 5° em 5°, γ, c′, φ′ 10–45°, NA); não circular em 10 % | Slide |
-| B | 3.660, β × λ × NA (λ = c′ / γ H tan φ′) | os dois; PLAXIS com ψ = 0 e ψ = φ |
-| B-sobol | n, amostra Sobol no espaço dimensional | os dois |
-| C | n, multicamadas por Latin Hypercube | os dois |
-| S | 72, sensibilidade a E (10, 30, 100 MPa) e ν (0,25–0,35) | PLAXIS |
+> Regras em [`docs/COBRAMSEG2026.md`](docs/COBRAMSEG2026.md): **4 a 8 páginas**, template oficial, sem divulgação comercial, resumo + abstract, referências ABNT. Texto entre **[colchetes]** indica o que falta escrever; o restante já é texto de rascunho a partir dos resultados do repositório.
 
-Taludes sem coesão (c′ = 0) rodam só no Slide: no PLAXIS a redução de resistência não estabiliza e a
-resposta exata é o talude infinito (ver [docs/05_parametros.md](docs/05_parametros.md), seção 13).
+**Tema do congresso sugerido:** Estabilidade de taludes / modelagem numérica
 
-Coesão mínima de 0,1 kPa nos dois programas (com c = 0 a busca do Slide persegue superfícies de
-profundidade zero e não termina).
+**Título:** Equilíbrio limite × elementos finitos em taludes homogêneos: diferença do fator de segurança em função da inclinação e do parâmetro λ
 
-## Instalação no PC
+**Title:** Limit equilibrium versus finite elements in homogeneous slopes: factor of safety difference as a function of inclination and λ
 
-```
-dados-sim-estab-taludes\
-  geo\  controle.py  config.json  senha_plaxis.txt (fora do Git)
-  vendor\slide2-automacao\     (git clone da slide2-automacao)
-  vendor\plaxis2d-automacao\   (git clone da plaxis2d-automacao)
-```
+**Autores:** [AUTORES — nome completo, filiação (instituição/empresa), cidade, e-mail; coautores, se houver]
 
-1. Copie `config.exemplo.json` para `config.json` e ajuste os caminhos do Python e do `aslidew.exe`.
-2. PLAXIS 2D aberto com o servidor de scripts (porta do config).
-3. `windows\CONTROLE.bat` (copie para a raiz) abre o painel. Ordens: um `.txt` em `comandos\` com uma linha, por exemplo
-   `gerar piloto`, `worker plaxis2d`, `worker slide2`, `parar plaxis2d`.
+## RESUMO
 
-## Acompanhar, pausar e continuar
+[RESUMO — um parágrafo com contexto, objetivo, método, principais números e conclusão; mesmo conteúdo do abstract; conferir o limite de palavras no template (sugestão: até 200 palavras)]
 
-Os atalhos ficam na raiz da pasta no PC (cópias em `windows/`):
+[RESUMO — escrever quando a camada B terminar; estrutura: contexto → banco (n casos, nove métodos LEM, PLAXIS com ψ = 0 e ψ = φ′) → diferença mediana por método e onde cresce (β, λ, NA) → recomendação]
 
-| Atalho | O que faz |
-|---|---|
-| `PROGRESSO.bat` | tabela feitos / total por camada e programa, com %, pulados, erros e previsão; atualiza a cada 30 s |
-| `PAUSAR.bat` | pede a parada: cada programa termina o cálculo atual (1 a 2 min) e sai; a fila fica salva |
-| `ABRIR_PLAXIS_SERVIDOR.bat` | abre o PLAXIS 2D já com o servidor de scripts (porta 10000, senha de `senha_plaxis.txt`) |
-| `CONTINUAR.bat` | apaga o pedido de parada e retoma os dois lotes de onde pararam |
+**PALAVRAS-CHAVE:** Estabilidade de taludes; equilíbrio limite; elementos finitos; redução de resistência; banco sintético.
 
-Se o PC desligar sem pausa, só o cálculo que estava em andamento é refeito: na partida, o worker
-devolve à fila o que ficou "rodando". Cada programa tem uma trava (`.trava_<programa>`) que impede
-dois workers simultâneos.
+## ABSTRACT
 
-## Testes (sem PLAXIS e sem Slide)
+[ABSTRACT — tradução fiel do resumo para o inglês, depois que o resumo estiver fechado]
 
-```bash
-git clone https://github.com/victortlacerda/slide2-automacao vendor/slide2-automacao
-git clone https://github.com/victortlacerda/plaxis2d-automacao vendor/plaxis2d-automacao
-SLIDE2_AUTOMACAO=vendor/slide2-automacao python testes/teste_integracao.py
-```
+**KEYWORDS:** Slope stability; limit equilibrium; finite elements; strength reduction; synthetic database.
 
-## Primeiros resultados (piloto)
+## 1 INTRODUÇÃO
 
-Talude de 10 m a 15°, c ≈ 0, φ′ = 35°:
+[INTRODUÇÃO — o que colocar: LEM é a prática; FEM por redução de resistência cresce; comparações anteriores (Griffiths & Lane, 1999) com poucos casos; objetivo; 0,6 página]
 
-| Caso | Morgenstern-Price (circular) | Bishop | PLAXIS 2D (ψ = 0 / ψ = φ) |
+## 2 FUNDAMENTAÇÃO TEÓRICA
+
+[FUNDAMENTAÇÃO — o que colocar: FS, métodos das fatias, redução de resistência, λ; 1 página (resumir docs/01–03)]
+
+## 3 METODOLOGIA
+
+[METODOLOGIA — o que colocar: geometria única, faixas (Tabela 1), fila, validação; 1,4 página]
+
+## 4 RESULTADOS E DISCUSSÃO
+
+[RESULTADOS — o que colocar: tabela por método, mapa de diferença β × λ, efeito de ψ e do NA; 3,1 páginas]
+
+| método | mediana | média | faixa |
 |---|---|---|---|
-| Seco | 2,66 | 2,66 | — / 2,66 |
-| NA na meia altura | 2,32 | 2,31 | 2,27 / 2,32 |
+| Morgenstern-Price, circular | 1,7 % | 3,1 % | −0,8 % a 16,2 % |
+| Bishop simplificado | 1,8 % | 3,1 % | −1,0 % a 16,3 % |
+| Fellenius | −4,9 % | −3,6 % | −9,8 % a 14,0 % |
 
-Talude infinito, seco: tan φ′ / tan β = 2,61.
+**Tabela 2 (preliminar).** (FS_LEM − FS_FEM)/FS_FEM, FEM com ψ = 0, 206 casos da camada B (β = 15°–18°). [atualizar com a camada B completa]
+
+## 5 CONCLUSÕES
+
+[CONCLUSÕES — o que colocar: 3 a 4 conclusões; limitações (2D, MC, drenado, base rígida); 0,4 página]
+
+## AGRADECIMENTOS
+
+[AGRADECIMENTOS — opcional; instituições, licenças de software, quem cedeu dados]
+
+## REFERÊNCIAS BIBLIOGRÁFICAS
+
+[REFERÊNCIAS — ABNT NBR 6023, ordem alfabética; só o que for citado no texto. Lista de trabalho em [`referencias/REFERENCIAS.md`](referencias/REFERENCIAS.md)]
+
+## Orçamento de páginas (meta: 8 páginas no template)
+
+| parte | páginas | figuras/tabelas |
+|---|---|---|
+| Título, resumo, abstract | 0,6 | — |
+| 1 Introdução | 0,6 | — |
+| 2 Fundamentação | 1,0 | — |
+| 3 Metodologia | 1,4 | Tabela 1 |
+| 4 Resultados | 3,1 | 3–4 figuras, Tabela 2 |
+| 5 Conclusões | 0,4 | — |
+| Referências | 0,9 | — |
+

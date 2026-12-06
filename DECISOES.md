@@ -172,3 +172,28 @@ cortar casos longos legítimos (λ ≥ 1). Um ciclo interrompido pelo fechamento
 quando ele abre de novo. O painel se reabre sozinho quando `controle.py` muda.
 **Motivo:** em 05/12 um caso travou às 11:44 e só seria destravado no ciclo seguinte, depois de
 1 h de espera mais 20 min.
+
+---
+
+## Decisões de organização (06/12/2026)
+
+### O01 — Estrutura padrão da série artigos-dados (README = introdução + rascunho do artigo; ROADMAP.md; DECISOES.md; docs/; figuras/; referencias/)
+- **Por quê:** deixar todos os repositórios com a mesma cara e o artigo pronto para preencher no formato COBRAMSEG 2026
+- **Onde:** raiz do repositório; regras em docs/COBRAMSEG2026.md
+
+### O02 — O README técnico anterior foi preservado em docs/README_tecnico.md (links corrigidos)
+- **Por quê:** o README da raiz passou a ser o texto do artigo; o manual de uso continua disponível
+- **Onde:** docs/README_tecnico.md
+
+### O03 — figuras/ guarda cópias numeradas na ordem do artigo; os scripts não foram alterados
+- **Por quê:** organizar as imagens sem arriscar quebrar caminhos dos scripts já validados
+- **Onde:** figuras/README.md (índice com legenda, origem e script) e organizar_figuras.py
+
+### O04 — Os arquivos operacionais da fila no PC (comandos/, Claude outputs/, logs, status, senha, banco.sqlite) não vão para o GitHub
+- **Por quê:** dados locais, grandes ou sensíveis (senha do PLAXIS)
+- **Onde:** `.gitignore`
+
+### O05 — Atalhos .bat ficam em `windows/` no repositório e na raiz da pasta no PC
+- **Por quê:** organização do repositório sem mudar o uso no PC
+- **Onde:** `windows/`
+
