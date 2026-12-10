@@ -75,3 +75,27 @@ Não é amostragem, e sim um teste de controle: 8 taludes de referência com E =
   em JSON ordenado. O mesmo talude gera sempre o mesmo id, e gerar uma camada duas vezes não duplica
   casos.
 - As sementes de Sobol e de Latin Hypercube são fixas no código (`geo/casos.py`).
+
+## Faixa foco (D26)
+
+O projeto se concentra nos solos mais comuns em taludes de corte e aterro:
+
+| Parâmetro | Faixa foco |
+|---|---|
+| c' | 5 a 30 kPa |
+| φ' | 25° a 35° |
+| H | 5 a 20 m |
+| γ | 16 a 21 kN/m³ |
+
+Em termos adimensionais, essa caixa equivale a **λ de 0,02 a 0,8**. Cada caso recebe uma etiqueta
+`faixa` (função `geo.casos.faixa`):
+
+- **foco**: dentro da caixa acima (na camada B, λ de 0,02 a 0,8: 2440 dos 3660 casos);
+- **referencia**: c' = 0, comparado com a solução do talude infinito;
+- **estendida**: fora da caixa. Fica no banco só para completar curvas e testar a redução
+  adimensional (na camada B, λ de 1 a 2, que com H = 10 m equivale a c' de 104 a 208 kPa).
+
+As análises principais dos artigos usam só a faixa foco. Por isso a B-sobol passou a ter 1280 casos
+(1024 na faixa foco e 256 na estendida, com λ ≤ 1), e a camada C passou a ter H de 5 a 20 m e
+φ' da camada forte de 25° a 35°. A camada fraca da C continua abaixo dessa faixa de propósito,
+porque representa uma descontinuidade.

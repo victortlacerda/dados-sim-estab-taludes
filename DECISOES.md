@@ -204,3 +204,11 @@ quando ele abre de novo. O painel se reabre sozinho quando `controle.py` muda.
 sem gastar tentativa e o worker espera 60 s antes de reconectar.
 **Motivo:** na camada B, as 176 execuções com erro foram todas conexão recusada (PLAXIS fechando ou
 reabrindo nos ciclos), não falha do modelo. Foram devolvidas à fila com `resetar plaxis2d`.
+
+### D26 — Foco nos solos usuais: c' 5–30 kPa, φ' 25–35°, H 5–20 m
+**Data:** 2026-12-10
+**Decisão:** as análises principais usam só a faixa foco (λ de 0,02 a 0,8). Casos fora dela ficam no
+banco com a etiqueta `estendida`, só para completar curvas e testar a redução adimensional.
+A B-sobol foi refeita com 80 % dos casos na faixa foco e 20 % fora (λ ≤ 1); a C teve H e φ' limitados.
+**Motivo:** pedido do usuário. Na camada B, λ ≥ 1 com H = 10 m dá c' de 104 a 208 kPa, valor de solo
+cimentado ou rocha branda, pouco realista para os taludes que os artigos querem representar.

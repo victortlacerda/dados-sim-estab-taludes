@@ -8,7 +8,7 @@ Uso:
     python -m geo.casos criar banco.sqlite
     python -m geo.casos gerar banco.sqlite A          # LEM, fatorial completo (dimensional)
     python -m geo.casos gerar banco.sqlite B          # adimensional beta x lambda x NA (LEM + FEM)
-    python -m geo.casos gerar banco.sqlite B-sobol --n 2048
+    python -m geo.casos gerar banco.sqlite B-sobol --n 1280   # 1024 foco + 256 estendida
     python -m geo.casos gerar banco.sqlite C --n 5000 # multicamadas, Latin Hypercube
     python -m geo.casos gerar banco.sqlite S          # sensibilidade a E e nu (PLAXIS)
     python -m geo.casos gerar banco.sqlite piloto     # 50 casos variados para medir tempo
@@ -143,19 +143,66 @@ def gerar_B():
         yield p
 
 
-def gerar_B_sobol(n, semente=1):
-    """Amostra Sobol no espaço dimensional, para provar a redução adimensional."""
+# Faixa foco do projeto (D26): solos usuais em taludes de corte e aterro.
+FOCO = {"c": (5.0, 30.0), "phi": (25.0, 35.0), "H": (5.0, 20.0), "gamma": (16.0, 21.0)}
+LAMBDA_FOCO = (0.02, 0.8)   # faixa de λ que a caixa FOCO cobre (λ de 0,017 a 0,80)
+
+
+def faixa(p):
+    """'foco' se o caso está na faixa usual (D26); 'referencia' para c' = 0; 'estendida' fora dela.
+    Na camada B (H, γ e φ' fixos) o critério é o λ, que é o que define o FS adimensional."""
+    if len(p["materiais"]) != 1:
+        return p.get("faixa", "foco")
+    m = next(iter(p["materiais"].values()))
+    if m["c"] == 0:
+        return "referencia"
+    if "faixa" in p:
+        return p["faixa"]
+    lam = p.get("lambda")
+    if lam is not None and p.get("H") == 10.0 and m["phi"] == 30.0:
+        return "foco" if LAMBDA_FOCO[0] <= lam <= LAMBDA_FOCO[1] + 1e-9 else "estendida"
+    dentro = all(FOCO[k][0] <= v <= FOCO[k][1] for k, v in
+                 (("c", m["c"]), ("phi", m["phi"]), ("H", p["H"]), ("gamma", m["gamma"])))
+    return "foco" if dentro else "estendida"
+
+
+def gerar_B_sobol(n, semente=1, frac_estendida=0.2):
+    """Amostra Sobol no espaço dimensional (D26).
+    80 % na faixa foco: c' 5-30 kPa, φ' 25-35°, H 5-20 m, γ 16-21 kN/m³, β 15-75°.
+    20 % na faixa estendida, para testar a redução adimensional fora dela: H 2-40 m, φ' 15-45°,
+    c' 0-50 kPa, com λ <= 1 (sorteios com λ > 1 são descartados)."""
     from scipy.stats import qmc
-    s = qmc.Sobol(d=6, scramble=True, seed=semente).random(n)
-    for u in s:
-        H = 2.0 * 20.0 ** u[0]              # log-uniforme de 2 a 40 m
+    n_ext = int(round(n * frac_estendida))
+    foco = qmc.Sobol(d=6, scramble=True, seed=semente).random(n - n_ext)
+    for u in foco:
+        H = 5.0 + 15.0 * u[0]
         b = 15.0 + 60.0 * u[1]
-        g = 15.0 + 6.0 * u[2]
-        f = 10.0 + 35.0 * u[3]
-        c = 50.0 * u[4] ** 2               # mais casos com c baixo
+        g = 16.0 + 5.0 * u[2]
+        f = 25.0 + 10.0 * u[3]
+        c = 5.0 + 25.0 * u[4]
         na = NA_REL[min(int(u[5] * 4), 3)]
         p = caso_homogeneo(round(H, 3), round(b, 3), round(g, 3), round(c, 3), round(f, 3), na)
         p["lambda"] = round(c / (g * H * math.tan(math.radians(f))), 5)
+        p["faixa"] = "foco"
+        yield p
+    ext = qmc.Sobol(d=6, scramble=True, seed=semente + 100).random(4 * n_ext)
+    feitos = 0
+    for u in ext:
+        if feitos >= n_ext:
+            break
+        H = 2.0 * 20.0 ** u[0]              # log-uniforme de 2 a 40 m
+        b = 15.0 + 60.0 * u[1]
+        g = 15.0 + 6.0 * u[2]
+        f = 15.0 + 30.0 * u[3]
+        c = 50.0 * u[4] ** 2               # mais casos com c baixo
+        lam = c / (g * H * math.tan(math.radians(f)))
+        if lam > 1.0:
+            continue
+        na = NA_REL[min(int(u[5] * 4), 3)]
+        p = caso_homogeneo(round(H, 3), round(b, 3), round(g, 3), round(c, 3), round(f, 3), na)
+        p["lambda"] = round(lam, 5)
+        p["faixa"] = "estendida"
+        feitos += 1
         yield p
 
 
@@ -164,12 +211,12 @@ def gerar_C(n, semente=2):
     from scipy.stats import qmc
     s = qmc.LatinHypercube(d=10, seed=semente).random(n)
     for u in s:
-        H = round(5.0 + 25.0 * u[0], 3)
+        H = round(5.0 + 15.0 * u[0], 3)              # faixa foco (D26): 5 a 20 m
         b = round(20.0 + 50.0 * u[1], 3)
         na = NA_REL[min(int(u[2] * 4), 3)]
         tipo = ["forte_sobre_fraco", "fraco_sobre_forte", "camada_fraca", "tropical"][min(int(u[3] * 4), 3)]
         g = round(16.0 + 4.0 * u[4], 3)
-        f1 = round(25.0 + 15.0 * u[5], 3)
+        f1 = round(25.0 + 10.0 * u[5], 3)            # camada forte na faixa foco: 25 a 35°
         c1 = round(5.0 + 25.0 * u[6], 3)
         razao = round(0.3 + 0.6 * u[7], 3)          # resistência da camada fraca / camada forte
         z = round((0.15 + 0.8 * u[8]) * H, 3)        # profundidade da interface ou da camada fraca abaixo da crista
@@ -242,7 +289,7 @@ def main(argv=None):
     ap.add_argument("banco")
     ap.add_argument("camada", nargs="?")
     ap.add_argument("extra", nargs="*")
-    ap.add_argument("--n", type=int, default=2048)
+    ap.add_argument("--n", type=int, default=1280)
     a = ap.parse_args(argv)
     con = conectar(a.banco)
     if a.acao == "resetar":   # erros de um software voltam para a fila (camada = nome do software)
