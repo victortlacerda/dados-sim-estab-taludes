@@ -197,3 +197,10 @@ quando ele abre de novo. O painel se reabre sozinho quando `controle.py` muda.
 - **Por quê:** organização do repositório sem mudar o uso no PC
 - **Onde:** `windows/`
 
+
+### D25 — Servidor fora do ar não conta como erro do caso
+**Data:** 2026-12-10
+**Decisão:** quando a conexão com o PLAXIS é recusada (WinError 10061), a execução volta para a fila
+sem gastar tentativa e o worker espera 60 s antes de reconectar.
+**Motivo:** na camada B, as 176 execuções com erro foram todas conexão recusada (PLAXIS fechando ou
+reabrindo nos ciclos), não falha do modelo. Foram devolvidas à fila com `resetar plaxis2d`.

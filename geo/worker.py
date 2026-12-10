@@ -64,6 +64,11 @@ def status(con, software, caminho, extra):
     os.replace(tmp, caminho)
 
 
+def sem_servidor(tb):
+    """True quando a falha é o servidor do PLAXIS recusando a conexão (fechado ou reabrindo)."""
+    return "10061" in tb or "NewConnectionError" in tb or "ConnectionRefusedError" in tb
+
+
 def lambda_cphi(p):
     """λ = c' / (γ H tan φ') de um talude homogêneo; None para multicamadas."""
     import math
@@ -212,6 +217,14 @@ def main(argv=None):
             log.write(f"{agora()} ok   {cid} {var} {fs} ({time.time() - t0:.1f} s)\n")
         except Exception as e:  # noqa: BLE001
             tb = traceback.format_exc()
+            if sem_servidor(tb):   # PLAXIS fechado ou reiniciando: não é erro do caso, não gasta tentativa
+                con.execute("UPDATE execucoes SET status='pendente', tentativas=tentativas-1 WHERE id=?", (eid,))
+                con.commit()
+                log.write(f"{agora()} servidor fora do ar ({cid} {var} volta para a fila); esperando 60 s\n")
+                status(con, software, st_path, {"estado": "sem conexão", "erro": str(e)[:300]})
+                motor = None
+                time.sleep(60)
+                continue
             st = "pendente" if con.execute("SELECT tentativas FROM execucoes WHERE id=?", (eid,)).fetchone()[0] < MAX_TENTATIVAS else "erro"
             diag = {"log_api": getattr(motor, "log", None), "diag": getattr(motor, "diag", None)}
             gravar(con, eid, st, resultado=diag, erro=tb[-2000:], duracao=round(time.time() - t0, 2))
