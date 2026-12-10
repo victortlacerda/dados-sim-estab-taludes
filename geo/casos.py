@@ -144,8 +144,8 @@ def gerar_B():
 
 
 # Faixa foco do projeto (D26): solos usuais em taludes de corte e aterro.
-FOCO = {"c": (5.0, 30.0), "phi": (25.0, 35.0), "H": (5.0, 20.0), "gamma": (16.0, 21.0)}
-LAMBDA_FOCO = (0.02, 0.8)   # faixa de λ que a caixa FOCO cobre (λ de 0,017 a 0,80)
+FOCO = {"c": (5.0, 30.0), "phi": (25.0, 35.0), "H": (2.0, 20.0), "gamma": (16.0, 21.0)}
+LAMBDA_FOCO = (0.017, 2.01)   # faixa de λ que a caixa FOCO cobre (H = 20 m dá o mínimo, H = 2 m o máximo)
 
 
 def faixa(p):
@@ -168,14 +168,14 @@ def faixa(p):
 
 def gerar_B_sobol(n, semente=1, frac_estendida=0.2):
     """Amostra Sobol no espaço dimensional (D26).
-    80 % na faixa foco: c' 5-30 kPa, φ' 25-35°, H 5-20 m, γ 16-21 kN/m³, β 15-75°.
+    80 % na faixa foco: c' 5-30 kPa, φ' 25-35°, H 2-20 m (log-uniforme), γ 16-21 kN/m³, β 15-75°.
     20 % na faixa estendida, para testar a redução adimensional fora dela: H 2-40 m, φ' 15-45°,
-    c' 0-50 kPa, com λ <= 1 (sorteios com λ > 1 são descartados)."""
+    c' 0-50 kPa, com λ <= 2 (sorteios com λ > 2 são descartados)."""
     from scipy.stats import qmc
     n_ext = int(round(n * frac_estendida))
     foco = qmc.Sobol(d=6, scramble=True, seed=semente).random(n - n_ext)
     for u in foco:
-        H = 5.0 + 15.0 * u[0]
+        H = 2.0 * 10.0 ** u[0]             # log-uniforme de 2 a 20 m
         b = 15.0 + 60.0 * u[1]
         g = 16.0 + 5.0 * u[2]
         f = 25.0 + 10.0 * u[3]
@@ -196,7 +196,7 @@ def gerar_B_sobol(n, semente=1, frac_estendida=0.2):
         f = 15.0 + 30.0 * u[3]
         c = 50.0 * u[4] ** 2               # mais casos com c baixo
         lam = c / (g * H * math.tan(math.radians(f)))
-        if lam > 1.0:
+        if lam > 2.0:
             continue
         na = NA_REL[min(int(u[5] * 4), 3)]
         p = caso_homogeneo(round(H, 3), round(b, 3), round(g, 3), round(c, 3), round(f, 3), na)
@@ -211,7 +211,7 @@ def gerar_C(n, semente=2):
     from scipy.stats import qmc
     s = qmc.LatinHypercube(d=10, seed=semente).random(n)
     for u in s:
-        H = round(5.0 + 15.0 * u[0], 3)              # faixa foco (D26): 5 a 20 m
+        H = round(2.0 * 10.0 ** u[0], 3)             # faixa foco (D26): 2 a 20 m, log-uniforme
         b = round(20.0 + 50.0 * u[1], 3)
         na = NA_REL[min(int(u[2] * 4), 3)]
         tipo = ["forte_sobre_fraco", "fraco_sobre_forte", "camada_fraca", "tropical"][min(int(u[3] * 4), 3)]

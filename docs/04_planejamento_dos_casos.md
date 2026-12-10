@@ -84,18 +84,32 @@ O projeto se concentra nos solos mais comuns em taludes de corte e aterro:
 |---|---|
 | c' | 5 a 30 kPa |
 | φ' | 25° a 35° |
-| H | 5 a 20 m |
+| H | 2 a 20 m |
 | γ | 16 a 21 kN/m³ |
 
-Em termos adimensionais, essa caixa equivale a **λ de 0,02 a 0,8**. Cada caso recebe uma etiqueta
-`faixa` (função `geo.casos.faixa`):
+Em termos adimensionais, essa caixa vai de **λ = 0,017** (H = 20 m, c' = 5 kPa, φ' = 35°) a
+**λ = 2,0** (H = 2 m, c' = 30 kPa, φ' = 25°). Os taludes baixos são os que têm λ alto:
 
-- **foco**: dentro da caixa acima (na camada B, λ de 0,02 a 0,8: 2440 dos 3660 casos);
+| H (m) | λ mínimo | λ máximo |
+|---|---|---|
+| 2 | 0,17 | 2,0 |
+| 3 | 0,11 | 1,3 |
+| 4 | 0,09 | 1,0 |
+| 5 | 0,07 | 0,8 |
+| 10 | 0,03 | 0,4 |
+| 20 | 0,02 | 0,2 |
+
+Por isso toda a grade de λ da camada B (0,02 a 2) está dentro da faixa foco: λ = 2 com H = 10 m
+é numericamente c' = 208 kPa, mas pela redução adimensional representa um talude de 2 m com
+c' = 30 kPa e φ' = 25°. A B-sobol serve justamente para provar essa equivalência.
+
+Cada caso recebe uma etiqueta `faixa` (função `geo.casos.faixa`):
+
+- **foco**: dentro da caixa acima (na camada B, todos os casos com c' > 0: 3416 de 3660);
 - **referencia**: c' = 0, comparado com a solução do talude infinito;
-- **estendida**: fora da caixa. Fica no banco só para completar curvas e testar a redução
-  adimensional (na camada B, λ de 1 a 2, que com H = 10 m equivale a c' de 104 a 208 kPa).
+- **estendida**: fora da caixa, só para completar curvas e testar a redução adimensional.
 
-As análises principais dos artigos usam só a faixa foco. Por isso a B-sobol passou a ter 1280 casos
-(1024 na faixa foco e 256 na estendida, com λ ≤ 1), e a camada C passou a ter H de 5 a 20 m e
-φ' da camada forte de 25° a 35°. A camada fraca da C continua abaixo dessa faixa de propósito,
-porque representa uma descontinuidade.
+A B-sobol tem 1280 casos: 1024 na faixa foco (H log-uniforme de 2 a 20 m) e 256 na estendida
+(H de 2 a 40 m, φ' de 15° a 45°, c' de 0 a 50 kPa, λ ≤ 2). A camada C tem H de 2 a 20 m e φ' da
+camada forte de 25° a 35°; a camada fraca continua abaixo dessa faixa de propósito, porque
+representa uma descontinuidade.
