@@ -72,3 +72,22 @@ verificação prevista é comparar com o Slide nesses casos e refazer alguns com
 | Fator F nos taludes com FS < 1 | confirmar que o FS não depende de F | refazer uma amostra com outro F |
 | Redução adimensional com NA | γ_w/γ entra quando há água (capítulo 01, seção 1.5) | camada B-sobol |
 | Superfície FEM × LEM | comparar mecanismos, não só o FS | ajustar curva à faixa de Δγ_s e medir distância à superfície do Slide |
+
+## Malha, tamanho do modelo e tração na crista (camadas M e T, 14/12/2026)
+
+**Malha e tamanho do modelo (D27).** Com malha 0,015 (a camada B usa 0,035), o fator de segurança (FS)
+do PLAXIS muda de −3 % a +1 % para λ ≥ 0,2, e quase sempre para baixo. Para λ = 0,05 (ruptura rasa)
+a sensibilidade chega a −11 %. Com o modelo bem maior (D = 3H, Lp = 3H, Lc = 4H), −2 % a +2 % na
+maioria dos casos. A diferença entre PLAXIS e equilíbrio limite nos taludes íngremes não é numérica.
+
+**Tração na crista (D28).** Para β ≥ 60° e λ ≥ 0,65:
+
+| Comparação (PLAXIS × Spencer circular) | Diferença |
+|---|---|
+| PLAXIS com corte de tração × Slide sem trinca (camada B) | −15 % a −22 % |
+| PLAXIS sem corte de tração × Slide sem trinca | −7 % a −12 % |
+| PLAXIS com corte de tração × Slide com trinca de Rankine | +2 % a +6 % |
+
+O equilíbrio limite sem trinca aceita tensão normal negativa na base das fatias perto da crista e
+superestima o FS dos taludes íngremes e coesivos; a maior parte da diferença em relação ao PLAXIS vem
+daí. Com λ = 0,2 e β = 45°, os efeitos ficam abaixo de 5 %.

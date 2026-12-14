@@ -238,3 +238,7 @@ tração. Se a hipótese for certa, o PLAXIS sem corte sobe e o Slide com trinca
 **Como conferir a montagem:** o FS do Slide com trinca precisa ser diferente do FS do mesmo talude na
 camada B; se for igual, o Slide ignorou a linha de trinca. No PLAXIS, o eco do material (diag) precisa
 mostrar o corte de tração desligado.
+**Resultado (14/12):** hipótese confirmada. Para β ≥ 60° e λ ≥ 0,65, a diferença PLAXIS × Spencer
+circular passou de −15 % a −22 % para −7 % a −12 % com o PLAXIS sem corte de tração, e para +2 % a
++6 % com o Slide com trinca. A trinca derruba o FS do Slide em até 26 %; desligar o corte sobe o do
+PLAXIS de 3 % a 19 %. Detalhes em `docs/07_validacao.md`.
