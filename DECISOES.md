@@ -224,3 +224,17 @@ São 64 execuções, à frente de tudo na fila (prioridade 50).
 **Motivo:** na camada B o FS do PLAXIS ficou abaixo do Spencer circular em −3 % (β ≤ 30°) a −16 %
 (β ≥ 61°). Antes de tratar essa diferença como física, é preciso saber quanto dela vem da malha ou
 da base e das laterais do modelo.
+
+### D28 — Teste da tração na crista (camada T)
+**Data:** 2026-12-14
+**Decisão:** 15 taludes secos da camada B (β 45° a 75°, λ 0,2; 0,65; 2), rodados de dois jeitos:
+PLAXIS (ψ = 0) com o corte de tração do Mohr-Coulomb desligado, e Slide com trinca de tração seca na
+crista, de profundidade z = 2c'/γ · tan(45° + φ'/2) (Rankine), limitada a H/2. 30 execuções no Slide
+e 15 no PLAXIS, à frente na fila.
+**Motivo:** a camada M mostrou que a diferença PLAXIS × Spencer nos taludes íngremes (−15 % a −22 %
+para λ ≥ 0,65) não é de malha nem de tamanho do modelo. A hipótese é a tração: o equilíbrio limite
+aceita tensão normal negativa na base das fatias perto da crista; o PLAXIS, por padrão, não aceita
+tração. Se a hipótese for certa, o PLAXIS sem corte sobe e o Slide com trinca desce.
+**Como conferir a montagem:** o FS do Slide com trinca precisa ser diferente do FS do mesmo talude na
+camada B; se for igual, o Slide ignorou a linha de trinca. No PLAXIS, o eco do material (diag) precisa
+mostrar o corte de tração desligado.

@@ -266,6 +266,28 @@ def gerar_M():
                 yield dict(base, D=3.0 * H, Lp=3.0 * H, Lc=4.0 * H, teste="dominio")
 
 
+def gerar_T():
+    """Teste da tração na crista (D28), sobre 15 taludes secos da camada B:
+    β 45, 60, 65, 70, 75° × λ 0,2; 0,65; 2 (H = 10 m, φ' = 30°).
+    - PLAXIS (ψ = 0) com o corte de tração do Mohr-Coulomb desligado;
+    - Slide com trinca de tração seca na crista, profundidade de Rankine z = 2c'/γ · tan(45° + φ'/2),
+      limitada a H/2."""
+    H, g, f = 10.0, 18.0, 30.0
+    for b in (45.0, 60.0, 65.0, 70.0, 75.0):
+        for lam in (0.2, 0.65, 2.0):
+            c = lam * g * H * math.tan(math.radians(f))
+            base = caso_homogeneo(H, b, g, c, f, None)
+            base["lambda"] = lam
+            px = json.loads(json.dumps(base))
+            for m in px["materiais"].values():
+                m["corte_tracao"] = False
+            px["teste"] = "sem_corte_tracao"
+            yield px, "plaxis2d"
+            z = min(2.0 * c / g * math.tan(math.radians(45.0 + f / 2.0)), 0.5 * H)
+            sl = dict(base, trinca={"z": round(z, 3), "tipo": "dry"}, teste="trinca")
+            yield sl, "slide2"
+
+
 def gerar_S():
     """Sensibilidade a E e nu (só PLAXIS): 8 taludes-base x E (10, 30, 100 MPa) x nu (0,25; 0,30; 0,35).
     Mostra que o FS por redução de resistência quase não depende da rigidez."""
@@ -334,6 +356,12 @@ def main(argv=None):
             n = inserir(con, "A", gerar_A(), ["slide2"], prioridade=300, filtro=filtro_A)
         elif a.camada == "B":
             n = inserir(con, "B", gerar_B(), ["plaxis2d", "slide2"], prioridade=200)
+        elif a.camada == "T":   # tração na crista: cada caso só no seu programa
+            lista = list(gerar_T())
+            px = [p for p, sw in lista if sw == "plaxis2d"]
+            sl = [p for p, sw in lista if sw == "slide2"]
+            n = inserir(con, "T", px, ["plaxis2d"], prioridade=50, filtro=lambda cid, sw, var: var == "psi0")
+            n += inserir(con, "T", sl, ["slide2"], prioridade=50)
         elif a.camada == "M":   # teste de malha e de domínio: só PLAXIS, ψ = 0, antes de tudo na fila
             n = inserir(con, "M", gerar_M(), ["plaxis2d"], prioridade=50,
                         filtro=lambda cid, sw, var: var == "psi0")

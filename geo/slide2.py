@@ -60,8 +60,39 @@ class Slide2:
         if busca["tipo"] == "circular" and busca["metodo"] == "grid":
             geo["grelha"] = self.P.grelha_do_script(geo["terreno_pts"], "right to left")
         sli = self.P.gerar_sli(self.base_sli, geo, mats, METODOS[variante], busca)
+        if p.get("trinca"):
+            sli = self.trinca(sli, geo, p["trinca"])
         self.P.gravar_slim(self.base_slim, Path(destino), sli)
         return geo["avisos"]
+
+    def trinca(self, sli, geo, trinca):
+        """Linha de trinca de tração (seca) a uma profundidade z abaixo da crista, da face do talude
+        até a borda direita. No Slide2, a superfície que cruza essa linha termina nela e sobe na vertical
+        pela trinca, sem resistência nesse trecho (camada T, decisão D28)."""
+        import re
+        ter = geo["terreno_pts"]
+        ytop = max(y for _, y in ter)
+        y = ytop - float(trinca["z"])
+        x_face = None
+        for (x0, y0), (x1, y1) in zip(ter, ter[1:]):
+            if min(y0, y1) - 1e-9 <= y <= max(y0, y1) + 1e-9 and abs(y1 - y0) > 1e-9:
+                x_face = x0 + (x1 - x0) * (y - y0) / (y1 - y0)
+                break
+        if x_face is None:
+            raise ValueError(f"trinca: a cota {y:.3f} não corta a face do talude")
+        x_fim = max(x for x, _ in ter)
+        n = len(geo["vertices"])
+        novos = [(x_face, y), (x_fim, y)]
+        bloco = "\n".join(f"  {n + i} x: {self.P.fmt(px)}  y: {self.P.fmt(py)}" for i, (px, py) in enumerate(novos, 1))
+        sli, k = re.subn(r"(?m)^(vertices:\n(?:  \d+ x: [^\n]*\n)+)", lambda m: m.group(1) + bloco + "\n", sli, count=1)
+        if k != 1:
+            raise ValueError("trinca: não achei a seção vertices")
+        sli = self.P.trocar_secao(sli, "tension crack", f"tension crack:\n  vertices: [{n + 1},{n + 2}]", "pore pressures")
+        sli, k = re.subn(r"(?m)^(tension crack properties:\n\s*type:).*$", lambda m: m.group(1) + " " + trinca.get("tipo", "dry"),
+                         sli, count=1)
+        if k != 1:
+            raise ValueError("trinca: não achei 'tension crack properties'")
+        return sli
 
     def rodar(self, p, variante, pasta_saida, **_):
         os.makedirs(pasta_saida, exist_ok=True)
