@@ -2,7 +2,7 @@
 lidos de arquivos .txt que aparecem na pasta `comandos/`.
 
 Comandos aceitos (um por arquivo, uma linha):
-    gerar <camada> [n]        piloto, A, B, B-sobol, C, S
+    gerar <camada> [n]        piloto, A, B, B-sobol, C, S, M (teste de malha)
     resetar <software>        erros voltam para a fila
     refazer <camada> <software> [variante|fs0]   refaz execuções já feitas (ex.: refazer piloto slide2 naocircular)
     worker <software> [max]   inicia o lote (plaxis2d ou slide2) em segundo plano
@@ -172,7 +172,7 @@ def executar(linha, resp):
     if not p:
         return "vazio"
     cmd, arg = p[0].lower(), p[1:]
-    if cmd == "gerar" and arg and arg[0] in ("piloto", "A", "B", "B-sobol", "C", "S"):
+    if cmd == "gerar" and arg and arg[0] in ("piloto", "A", "B", "B-sobol", "C", "S", "M"):
         extra = ["--n", str(int(arg[1]))] if len(arg) > 1 else []
         rc = rodar([GERAL, "-m", "geo.casos", "gerar", "banco.sqlite", arg[0]] + extra, resp)
         return f"gerar {arg[0]}: código {rc}"

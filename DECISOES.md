@@ -215,3 +215,12 @@ a camada C teve H e φ' limitados à faixa.
 casos de λ ≥ 1 da camada B fora; com H a partir de 2 m (alturas que o usuário pediu para incluir),
 esses casos passam a representar taludes baixos com solos comuns (λ = 2 ≈ H = 2 m, c' = 30 kPa,
 φ' = 25°) e entram na faixa foco.
+
+### D27 — Teste de malha e de tamanho do modelo (camada M)
+**Data:** 2026-12-14
+**Decisão:** rodar no PLAXIS (ψ = 0) 24 taludes da camada B (β de 30° a 75°, λ de 0,05 a 2, seco) com
+malha 0,025 e 0,015 (a B usa 0,035) e, para β ≥ 60°, com o modelo maior (D = 3H, Lp = 3H, Lc = 4H).
+São 64 execuções, à frente de tudo na fila (prioridade 50).
+**Motivo:** na camada B o FS do PLAXIS ficou abaixo do Spencer circular em −3 % (β ≤ 30°) a −16 %
+(β ≥ 61°). Antes de tratar essa diferença como física, é preciso saber quanto dela vem da malha ou
+da base e das laterais do modelo.

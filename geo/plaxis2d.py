@@ -24,4 +24,13 @@ def modelo(p):
 
 class Plaxis2D(_Motor):
     def rodar(self, p, variante, pasta_saida=None, **kw):
-        return super().rodar(modelo(p), variante, pasta_saida, **kw)
+        malha = self.malha
+        if "malha" in p:   # camada M: malha do caso no lugar da do config
+            self.malha = float(p["malha"])
+        try:
+            r = super().rodar(modelo(p), variante, pasta_saida, **kw)
+        finally:
+            self.malha = malha
+        if "malha" in p:
+            r["malha"] = float(p["malha"])
+        return r

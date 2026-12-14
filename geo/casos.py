@@ -250,6 +250,22 @@ def gerar_C(n, semente=2):
                "na": None if na is None else {"hw": round(na * H, 4), "hw_rel": na}, "tipo": tipo}
 
 
+def gerar_M():
+    """Teste de malha e de tamanho do modelo (só PLAXIS, ψ = 0), sobre 24 taludes da camada B (D27).
+    β 30, 45, 60, 65, 70, 75° × λ 0,05; 0,2; 0,65; 2 (seco), cada um com malha 0,025 e 0,015
+    (a camada B usa 0,035) e, para β ≥ 60°, com o modelo maior: D = 3H, Lp = 3H, Lc = 4H."""
+    H, g, f = 10.0, 18.0, 30.0
+    for b in (30.0, 45.0, 60.0, 65.0, 70.0, 75.0):
+        for lam in (0.05, 0.2, 0.65, 2.0):
+            c = lam * g * H * math.tan(math.radians(f))
+            base = caso_homogeneo(H, b, g, c, f, None)
+            base["lambda"] = lam
+            for malha in (0.025, 0.015):
+                yield dict(base, malha=malha, teste="malha")
+            if b >= 60.0:
+                yield dict(base, D=3.0 * H, Lp=3.0 * H, Lc=4.0 * H, teste="dominio")
+
+
 def gerar_S():
     """Sensibilidade a E e nu (só PLAXIS): 8 taludes-base x E (10, 30, 100 MPa) x nu (0,25; 0,30; 0,35).
     Mostra que o FS por redução de resistência quase não depende da rigidez."""
@@ -318,6 +334,9 @@ def main(argv=None):
             n = inserir(con, "A", gerar_A(), ["slide2"], prioridade=300, filtro=filtro_A)
         elif a.camada == "B":
             n = inserir(con, "B", gerar_B(), ["plaxis2d", "slide2"], prioridade=200)
+        elif a.camada == "M":   # teste de malha e de domínio: só PLAXIS, ψ = 0, antes de tudo na fila
+            n = inserir(con, "M", gerar_M(), ["plaxis2d"], prioridade=50,
+                        filtro=lambda cid, sw, var: var == "psi0")
         elif a.camada == "B-sobol":
             n = inserir(con, "B-sobol", gerar_B_sobol(a.n), ["plaxis2d", "slide2"], prioridade=250)
         elif a.camada == "C":
