@@ -242,3 +242,11 @@ mostrar o corte de tração desligado.
 circular passou de −15 % a −22 % para −7 % a −12 % com o PLAXIS sem corte de tração, e para +2 % a
 +6 % com o Slide com trinca. A trinca derruba o FS do Slide em até 26 %; desligar o corte sobe o do
 PLAXIS de 3 % a 19 %. Detalhes em `docs/07_validacao.md`.
+
+### D29 — Lei de fluxo nos casos sem corte de tração
+**Data:** 2026-12-15
+**Decisão:** rodar os 15 casos da camada T no PLAXIS sem corte de tração também com ψ = φ' (fluxo
+associado). Basta repetir `gerar T`: as execuções que já existem são ignoradas.
+**Motivo:** sem corte de tração, o PLAXIS (ψ = 0) ainda fica de −7 % a −12 % abaixo do Spencer
+circular sem trinca nos taludes íngremes e coesivos. O equilíbrio limite pressupõe implicitamente fluxo
+associado; o teste mostra quanto da diferença restante vem de ψ = 0.

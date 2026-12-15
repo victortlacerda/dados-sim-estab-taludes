@@ -269,7 +269,7 @@ def gerar_M():
 def gerar_T():
     """Teste da tração na crista (D28), sobre 15 taludes secos da camada B:
     β 45, 60, 65, 70, 75° × λ 0,2; 0,65; 2 (H = 10 m, φ' = 30°).
-    - PLAXIS (ψ = 0) com o corte de tração do Mohr-Coulomb desligado;
+    - PLAXIS (ψ = 0 e ψ = φ', D29) com o corte de tração do Mohr-Coulomb desligado;
     - Slide com trinca de tração seca na crista, profundidade de Rankine z = 2c'/γ · tan(45° + φ'/2),
       limitada a H/2."""
     H, g, f = 10.0, 18.0, 30.0
@@ -360,7 +360,8 @@ def main(argv=None):
             lista = list(gerar_T())
             px = [p for p, sw in lista if sw == "plaxis2d"]
             sl = [p for p, sw in lista if sw == "slide2"]
-            n = inserir(con, "T", px, ["plaxis2d"], prioridade=50, filtro=lambda cid, sw, var: var == "psi0")
+            # ψ = 0 e ψ = φ' (D29: quanto da diferença restante vem da lei de fluxo)
+            n = inserir(con, "T", px, ["plaxis2d"], prioridade=50)
             n += inserir(con, "T", sl, ["slide2"], prioridade=50)
         elif a.camada == "M":   # teste de malha e de domínio: só PLAXIS, ψ = 0, antes de tudo na fila
             n = inserir(con, "M", gerar_M(), ["plaxis2d"], prioridade=50,
