@@ -253,3 +253,15 @@ associado; o teste mostra quanto da diferença restante vem de ψ = 0.
 **Resultado (20/12):** com ψ = φ' e sem corte de tração, para λ = 0,2 a diferença em relação ao
 Spencer circular some (de −2 % a −3 % passa para 0 % a +5 %). Para λ ≥ 0,65 a lei de fluxo quase não
 muda nada (≤ 1 %): o resíduo de −5 % a −12 % continua e não vem de ψ.
+
+### D30 — NA sobre o terreno: o Slide usa o trecho que passa por dentro do solo
+**Data:** 2026-12-20
+**Decisão:** corrigido o módulo 03 do slide2-automacao (`montar_secao`): quando o NA corta o contorno
+em vários trechos, ele fica com o trecho mais longo **que passa por dentro do solo**, e não mais com o
+mais longo de todos. Os 396 resultados com FS = −1000 são refeitos com
+`refazer <camada> slide2 semsuperficie`.
+**Motivo:** com NA na crista (hw = H), a polilinha do NA corre sobre o terreno no pé e na crista e
+cruza o contorno 3 vezes. O trecho inclinado, por dentro do talude, mede H·√((1 + 1/tan β)² + 1) e o
+trecho sobre o pé mede 2H; para β ≥ 54° o do pé fica mais longo, e o Slide recebia um NA só sobre o pé
+e não achava superfície válida (FS = −1000). Conferido em todos os 3731 casos com NA: a correção muda
+o NA de exatamente os 396 casos com FS = −1000 e de nenhum outro.
