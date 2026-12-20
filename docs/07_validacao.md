@@ -91,3 +91,14 @@ maioria dos casos. A diferença entre PLAXIS e equilíbrio limite nos taludes í
 O equilíbrio limite sem trinca aceita tensão normal negativa na base das fatias perto da crista e
 superestima o FS dos taludes íngremes e coesivos; a maior parte da diferença em relação ao PLAXIS vem
 daí. Com λ = 0,2 e β = 45°, os efeitos ficam abaixo de 5 %.
+
+**Lei de fluxo (D29).** PLAXIS sem corte de tração, ψ = 0 × ψ = φ' (diferença em relação ao Spencer
+circular sem trinca):
+
+| Caso | ψ = 0 | ψ = φ' |
+|---|---|---|
+| λ = 0,2, β 45° a 75° | −3 % a 0 % | 0 % a +5 % |
+| λ = 0,65 e 2, β 60° a 75° | −6 % a −12 % | −5 % a −12 % |
+
+Para λ baixo, a dilatância explica a diferença que sobrava. Para λ alto, não: o resíduo de −5 % a
+−12 % fica sem explicação nos testes feitos até aqui (malha, domínio, tração, lei de fluxo).

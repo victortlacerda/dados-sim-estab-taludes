@@ -250,3 +250,6 @@ associado). Basta repetir `gerar T`: as execuções que já existem são ignorad
 **Motivo:** sem corte de tração, o PLAXIS (ψ = 0) ainda fica de −7 % a −12 % abaixo do Spencer
 circular sem trinca nos taludes íngremes e coesivos. O equilíbrio limite pressupõe implicitamente fluxo
 associado; o teste mostra quanto da diferença restante vem de ψ = 0.
+**Resultado (20/12):** com ψ = φ' e sem corte de tração, para λ = 0,2 a diferença em relação ao
+Spencer circular some (de −2 % a −3 % passa para 0 % a +5 %). Para λ ≥ 0,65 a lei de fluxo quase não
+muda nada (≤ 1 %): o resíduo de −5 % a −12 % continua e não vem de ψ.
