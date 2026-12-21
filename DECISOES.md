@@ -265,3 +265,11 @@ cruza o contorno 3 vezes. O trecho inclinado, por dentro do talude, mede H·√(
 trecho sobre o pé mede 2H; para β ≥ 54° o do pé fica mais longo, e o Slide recebia um NA só sobre o pé
 e não achava superfície válida (FS = −1000). Conferido em todos os 3731 casos com NA: a correção muda
 o NA de exatamente os 396 casos com FS = −1000 e de nenhum outro.
+
+### D31 — Timeout do Slide que encerra a árvore de processos
+**Data:** 2026-12-21
+**Decisão:** o módulo 04 do slide2-automacao passou a chamar o aslidew com `Popen` sem pipes e, no
+timeout (300 s), encerra o processo e os que ele abriu (`taskkill /T /F`).
+**Motivo:** em 21/12 o lote do Slide ficou parado 8 h num cálculo não circular. O timeout antigo
+(`subprocess.run` com `capture_output`) não funciona no Windows quando o motor de cálculo aberto pelo
+aslidew herda os pipes e trava: o Python fica esperando os pipes fecharem.
