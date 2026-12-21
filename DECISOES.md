@@ -287,3 +287,6 @@ o mínimo sobre todas as superfícies, então o menor dos dois é a melhor estim
 de novo (opção escolhida pelo usuário em vez de refazer a busca não circular por método).
 **Caso fora do banco:** 483acd45efce18cc (B, H 10 m, β 71°, λ 0,5, NA na crista): a busca não circular
 trava o Slide sempre; só a circular entra.
+
+**Revisão da D28, D29 e D32 (21/12):** conclusões sobre β > 60° e sobre NA na crista foram limitadas;
+ver "Redução adimensional refeita e revisão das conclusões" em `docs/07_validacao.md`.

@@ -102,3 +102,34 @@ circular sem trinca):
 
 Para λ baixo, a dilatância explica a diferença que sobrava. Para λ alto, não: o resíduo de −5 % a
 −12 % fica sem explicação nos testes feitos até aqui (malha, domínio, tração, lei de fluxo).
+
+## Redução adimensional refeita e revisão das conclusões (21/12/2026)
+
+Feita sobre `tabela_casos.csv` (D32), já com os casos de NA na crista e β ≥ 54° corrigidos (D30).
+
+**Redução adimensional**, faixa foco, 256 casos da B-sobol por condição; erro absoluto mediano (p95):
+
+| Condição | Spencer circular | Spencer mínimo | PLAXIS (ψ = 0) |
+|---|---|---|---|
+| Seco | 0,4 % (1,8 %) | 0,4 % (2,1 %) | 0,5 % (3,1 %) |
+| NA no pé | 0,5 % (2,4 %) | 0,6 % (3,1 %) | 0,6 % (2,5 %) |
+| NA a meia altura | 0,6 % (2,7 %) | 0,7 % (3,4 %) | 0,8 % (2,8 %) |
+| NA na crista | 1,2 % (5,7 %) | 1,5 % (6,7 %) | 1,5 % (4,7 %) |
+
+Com NA na crista, o erro cresce com γ (cerca de 1 % por kN/m³; correlação 0,47 no Slide e 0,59 no
+PLAXIS): γw/γ explica parte do erro, não todo.
+
+**Correções ao que foi registrado antes:**
+
+1. *Taludes com β > 60°.* A diferença de −15 % em relação ao Spencer mínimo não prova que a forma da
+   superfície não influi. A busca não circular deu FS maior que a circular em 38 % (seco), 54 % (NA no
+   pé), 52 % (meia altura) e 86 % (NA na crista) desses casos, e aí o "mínimo" é só o circular. Nos
+   casos secos em que ela funcionou (130 de 210) a diferença é a mesma (−16 %). Com NA na crista só 30
+   de 210 funcionaram, com −7 %: não dá para concluir.
+2. *Tração na crista.* A camada T só tem taludes secos. A explicação não foi testada com NA.
+3. *Trinca no Slide.* Para β = 45° e λ = 0,2 a trinca não reduziu o FS circular (+1,6 %); nos outros
+   14 casos reduziu de 2 % a 26 %.
+4. *Resíduo para λ ≥ 0,65 e β ≥ 60°*, PLAXIS sem corte de tração: contra o Spencer mínimo é de −4 % a
+   −9 % (contra o circular, −6 % a −12 %), e +2 % em β = 60°, λ = 2. A forma da superfície explica parte.
+5. *β ≤ 45°.* A concordância de 1 % a 2 % vale seco e com NA até meia altura; com NA na crista a
+   mediana é −4 % a −5 %.
