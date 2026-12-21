@@ -273,3 +273,17 @@ timeout (300 s), encerra o processo e os que ele abriu (`taskkill /T /F`).
 **Motivo:** em 21/12 o lote do Slide ficou parado 8 h num cálculo não circular. O timeout antigo
 (`subprocess.run` com `capture_output`) não funciona no Windows quando o motor de cálculo aberto pelo
 aslidew herda os pipes e trava: o Python fica esperando os pipes fecharem.
+
+### D32 — FS do Slide por método = mínimo entre busca circular e não circular
+**Data:** 2026-12-21
+**Decisão:** nas análises, o FS do Slide de cada método é o menor entre a busca circular e a não
+circular (`min_<método>` em `tabela_casos.csv`, gerada por `geo/tabela.py`, `EXPORTAR_TABELA.bat` ou
+o comando `exportar` do painel). A coluna `nc_maior_<método>` marca os casos em que a não circular deu
+FS mais de 2 % acima da circular.
+**Motivo:** a busca não circular (Auto Refine com otimização) parece otimizar a superfície pelo Janbu
+simplificado: o Spencer e o GLE/Morgenstern-Price não circulares saíram mais de 2 % acima do circular
+em 4 % (seco) a 20 % (NA na crista) dos casos, o Janbu simplificado em 0 % a 6 %. O FS de um método é
+o mínimo sobre todas as superfícies, então o menor dos dois é a melhor estimativa disponível sem rodar
+de novo (opção escolhida pelo usuário em vez de refazer a busca não circular por método).
+**Caso fora do banco:** 483acd45efce18cc (B, H 10 m, β 71°, λ 0,5, NA na crista): a busca não circular
+trava o Slide sempre; só a circular entra.

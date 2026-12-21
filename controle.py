@@ -14,6 +14,7 @@ Comandos aceitos (um por arquivo, uma linha):
     ciclo on|off|agora        reinício automático do PLAXIS (padrão: ligado, a cada
                               config.json -> ciclo_plaxis.horas, 1 h). "agora" faz um ciclo já.
     estado                    grava o estado dos workers
+    exportar                  grava tabela_casos.csv (um caso por linha, FS de cada programa)
     atualizar                 extrai atualizacao.zip (código novo do geo/) sobre a pasta
     sair                      fecha este painel
 
@@ -202,6 +203,9 @@ def executar(linha, resp):
         rc = rodar(["powershell", "-NoProfile", "-Command", ps], resp)
         workers.pop(sw, None)
         return f"matar {sw}: código {rc} (pids em {os.path.basename(resp)})"
+    if cmd == "exportar":
+        rc = rodar([GERAL, "-m", "geo.tabela", "banco.sqlite", "tabela_casos.csv"], resp)
+        return f"exportar: código {rc} (tabela_casos.csv)"
     if cmd == "reiniciar_plaxis":
         return reiniciar_plaxis(resp)
     if cmd == "ciclo" and arg and arg[0] in ("on", "off", "agora"):
