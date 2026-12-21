@@ -290,3 +290,21 @@ trava o Slide sempre; só a circular entra.
 
 **Revisão da D28, D29 e D32 (21/12):** conclusões sobre β > 60° e sobre NA na crista foram limitadas;
 ver "Redução adimensional refeita e revisão das conclusões" em `docs/07_validacao.md`.
+
+### D33 — Taludes com NA: γ saturado no Slide, um método por busca e tração (camada N)
+**Data:** 2026-12-21
+**Problema 1 (erro de montagem):** abaixo do NA o PLAXIS usa γsat = γ + 2 kN/m³ e o Slide usava γ em
+todo o talude. Todos os casos com NA das camadas B e B-sobol comparam taludes com pesos diferentes. Uma
+conta própria (Bishop simplificado, busca em grade) estima o efeito no FS entre −5,5 % e +4,6 %,
+conforme λ, β e hw/H. **As comparações PLAXIS × Slide com NA registradas antes desta decisão não valem.**
+Os taludes secos não são afetados.
+**Problema 2:** com vários métodos juntos, a busca não circular segue o Janbu. No caso 1ba62d3640501618
+(NA na crista) o Janbu simplificado foi testado em 32 491 superfícies e o Spencer em 40, das quais 3
+convergiram; a melhor superfície do Janbu deu erro −111 (não convergiu) no Spencer.
+**Decisão:** rodar um piloto (camada N, 45 taludes: β 45° a 75°, λ 0,2; 0,65; 2; seco, hw/H 0,5 e 1)
+antes de refazer o banco:
+- Slide com o solo dividido na linha do NA (γ acima, γsat abaixo; opção `slide_gsat`);
+- busca não circular com um método por vez: Spencer e GLE por Auto Refine, Spencer por Simulated Annealing;
+- Slide com trinca de tração na crista, seca, e também cheia de água com NA na crista;
+- PLAXIS sem corte de tração nos taludes com NA.
+São 300 execuções no Slide e 30 no PLAXIS. Os modelos das camadas antigas não mudam.

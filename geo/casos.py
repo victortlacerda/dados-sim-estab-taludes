@@ -86,7 +86,7 @@ def sem_coesao(p):
     return all(m["c"] <= 0 for m in p["materiais"].values())
 
 
-def inserir(con, camada, lista, softwares, prioridade=100, filtro=None):
+def inserir(con, camada, lista, softwares, prioridade=100, filtro=None, variantes=None):
     """filtro(caso_id, software, variante) -> bool decide se a execução entra na fila."""
     agora = datetime.now().isoformat(timespec="seconds")
     n_novos = 0
@@ -98,7 +98,7 @@ def inserir(con, camada, lista, softwares, prioridade=100, filtro=None):
         for sw in softwares:
             if sw == "plaxis2d" and sem_coesao(p):
                 continue
-            for var in VARIANTES[sw]:
+            for var in (variantes or VARIANTES[sw]):
                 if filtro and not filtro(cid, sw, var):
                     continue
                 con.execute("INSERT OR IGNORE INTO execucoes (caso_id, software, variante, prioridade) VALUES (?,?,?,?)",
@@ -288,6 +288,33 @@ def gerar_T():
             yield sl, "slide2"
 
 
+def gerar_N():
+    """Piloto para os taludes com NA (D33), 45 taludes: β 45, 60, 65, 70, 75° × λ 0,2; 0,65; 2 ×
+    seco, hw/H 0,5 e 1. Devolve (caso, software, variantes):
+    - Slide com gamma_sat abaixo do NA (igual ao PLAXIS), busca não circular com um método por vez;
+    - Slide com trinca de tração na crista: seca em todos e cheia de água com NA na crista (as duas
+      limitam o caso real, porque o NA perto da crista está abaixo do topo);
+    - PLAXIS sem corte de tração nos taludes com NA (os secos estão na camada T)."""
+    H, g, f = 10.0, 18.0, 30.0
+    for hw in (None, 0.5, 1.0):
+        for b in (45.0, 60.0, 65.0, 70.0, 75.0):
+            for lam in (0.2, 0.65, 2.0):
+                c = lam * g * H * math.tan(math.radians(f))
+                base = caso_homogeneo(H, b, g, c, f, hw)
+                base["lambda"] = lam
+                sl = dict(base, slide_gsat=True)
+                yield dict(sl, teste="busca_nc"), "slide2", ["circular", "nc_spencer", "nc_gle", "nc_sa_spencer"]
+                z = round(min(2.0 * c / g * math.tan(math.radians(45.0 + f / 2.0)), 0.5 * H), 3)
+                for tipo in (("dry", "filled") if hw == 1.0 else ("dry",)):
+                    yield (dict(sl, trinca={"z": z, "tipo": tipo}, teste="trinca"), "slide2",
+                           ["circular", "nc_spencer"])
+                if hw is not None:
+                    px = json.loads(json.dumps(base))
+                    for m in px["materiais"].values():
+                        m["corte_tracao"] = False
+                    yield dict(px, teste="sem_corte_tracao"), "plaxis2d", ["psi0"]
+
+
 def gerar_S():
     """Sensibilidade a E e nu (só PLAXIS): 8 taludes-base x E (10, 30, 100 MPa) x nu (0,25; 0,30; 0,35).
     Mostra que o FS por redução de resistência quase não depende da rigidez."""
@@ -358,6 +385,10 @@ def main(argv=None):
             n = inserir(con, "A", gerar_A(), ["slide2"], prioridade=300, filtro=filtro_A)
         elif a.camada == "B":
             n = inserir(con, "B", gerar_B(), ["plaxis2d", "slide2"], prioridade=200)
+        elif a.camada == "N":   # piloto dos taludes com NA: cada caso com o seu programa e variantes
+            n = 0
+            for p, sw, vs in gerar_N():
+                n += inserir(con, "N", [p], [sw], prioridade=50, variantes=vs)
         elif a.camada == "T":   # tração na crista: cada caso só no seu programa
             lista = list(gerar_T())
             px = [p for p, sw in lista if sw == "plaxis2d"]

@@ -17,9 +17,16 @@ METODOS_TODOS = ["fellenius", "bishop", "janbu", "janbu_corrigido", "spencer", "
 # na busca não circular eles nem são calculados (docs/parametros.md, seção 12a)
 SO_CIRCULAR = {"fellenius": "ordinary/fellenius", "bishop": "bishop simplified"}
 METODOS = {"circular": METODOS_TODOS,
-           "naocircular": [m for m in METODOS_TODOS if m not in SO_CIRCULAR]}
+           "naocircular": [m for m in METODOS_TODOS if m not in SO_CIRCULAR],
+         # um método por vez (D33): com vários métodos juntos, a busca segue o Janbu e o Spencer só é
+         # calculado em poucas dezenas de superfícies
+         "nc_spencer": ["spencer"], "nc_gle": ["gle"], "nc_sa_spencer": ["spencer"]}
 BUSCA = {"circular": {"tipo": "circular", "metodo": "autorefine"},
-         "naocircular": {"tipo": "nao_circular", "metodo": "autorefine"}}   # Path Search vem sem otimização
+         "naocircular": {"tipo": "nao_circular", "metodo": "autorefine"},   # Path Search vem sem otimização
+         "nc_spencer": {"tipo": "nao_circular", "metodo": "autorefine"},
+         "nc_gle": {"tipo": "nao_circular", "metodo": "autorefine"},
+         "nc_sa_spencer": {"tipo": "nao_circular", "metodo": "annealing"}}
+SAT = "__sat"   # sufixo do material abaixo do NA quando o caso pede gamma_sat no Slide (D33)
 
 
 def _carregar(caminho, nome):
@@ -39,18 +46,52 @@ class Slide2:
         self.base_sli = self.C.membros(self.base_slim)[".sli"]
         self.aslide, self.timeout = aslide, timeout
 
+    @staticmethod
+    def _dividir_no_na(p, regioes):
+        """Corta cada região na linha do NA: acima fica gamma, abaixo gamma_sat (como no PLAXIS). O Slide 6
+        só tem um peso específico por material, então a parte de baixo vira outro material, com o mesmo
+        c' e phi'."""
+        from shapely.geometry import Polygon
+        na = G.nivel_agua(p)
+        if not na:
+            return regioes
+
+        def limpar(pts):   # o corte cria vértices repetidos na borda (diferença de arredondamento)
+            pts = [(round(x, 6), round(y, 6)) for x, y in pts]
+            return [q for i, q in enumerate(pts) if abs(q[0] - pts[i - 1][0]) + abs(q[1] - pts[i - 1][1]) > 1e-4]
+        baixo = Polygon([(na[0][0] - 1, -1.0), (na[0][0] - 1, na[0][1])] + na
+                        + [(na[-1][0] + 1, na[-1][1]), (na[-1][0] + 1, -1.0)])
+        out = []
+        for r in regioes:
+            pol = Polygon(r["pts"])
+            for sufixo, g in (("", pol.difference(baixo)), (SAT, pol.intersection(baixo))):
+                for parte in getattr(g, "geoms", [g]):
+                    if parte.geom_type == "Polygon" and parte.area > 1e-6:
+                        out.append({"material": r["material"] + sufixo, "pts": limpar(list(parte.exterior.coords)[:-1])})
+        return out
+
     def secao(self, p):
         regs = {}
-        for k, r in enumerate(G.regioes(p), 1):
+        regioes = G.regioes(p)
+        if p.get("slide_gsat"):
+            regioes = self._dividir_no_na(p, regioes)
+        for k, r in enumerate(regioes, 1):
             regs[k] = {"material": r["material"], "aneis": {0: list(r["pts"])}}
         na = [(i, x, y, "planilha") for i, (x, y) in enumerate(G.nivel_agua(p))]
+        if p.get("slide_gsat"):   # mesmo arredondamento das regiões cortadas
+            na = [(i, round(x, 6), round(y, 6), org) for i, x, y, org in na]
         return {"n": 1, "nome": "caso", "cota_real": None, "regioes": regs, "na": na, "cargas": [], "grelha": None}
 
     def materiais(self, p):
         # c mínimo de 0,1 kPa, igual ao PLAXIS: com c = 0 a busca persegue superfícies de
         # profundidade zero e o aslidew do Slide 6.0 não termina
-        return {nome: {"slot": i, "c": max(m["c"], 0.1), "phi": m["phi"], "gamma": m["gamma"], "cor": None}
-                for i, (nome, m) in enumerate(p["materiais"].items(), 1)}
+        out = {nome: {"slot": i, "c": max(m["c"], 0.1), "phi": m["phi"], "gamma": m["gamma"], "cor": None}
+               for i, (nome, m) in enumerate(p["materiais"].items(), 1)}
+        if p.get("slide_gsat") and p.get("na"):
+            n = len(out)
+            out.update({nome + SAT: dict(out[nome], slot=n + i, gamma=m["gamma_sat"])
+                        for i, (nome, m) in enumerate(p["materiais"].items(), 1)})
+        return out
 
     def gerar(self, p, variante, destino):
         mats = self.materiais(p)
@@ -103,7 +144,7 @@ class Slide2:
         modelo = self.C.ler_modelo(m[".sli"])
         res = self.C.ler_resultado(m[".s01"])
         metodos = {}
-        proibidos = set(SO_CIRCULAR.values()) if variante == "naocircular" else set()
+        proibidos = set(SO_CIRCULAR.values()) if variante != "circular" else set()
         for nome, d in res["minimos"].items():
             if nome in proibidos:
                 continue
@@ -112,4 +153,5 @@ class Slide2:
                              "avisos": self.C.conferir(modelo, d)}
         if not metodos:
             raise RuntimeError("o Slide2 não devolveu nenhum FS")
-        return {"metodos": metodos, "t_calc": round(t, 2), "avisos_geometria": avisos}
+        return {"metodos": metodos, "t_calc": round(t, 2), "avisos_geometria": avisos,
+                "superficies": res["contadores"]}   # método -> (válidas, inválidas)

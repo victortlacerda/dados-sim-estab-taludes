@@ -133,3 +133,7 @@ PLAXIS): γw/γ explica parte do erro, não todo.
    −9 % (contra o circular, −6 % a −12 %), e +2 % em β = 60°, λ = 2. A forma da superfície explica parte.
 5. *β ≤ 45°.* A concordância de 1 % a 2 % vale seco e com NA até meia altura; com NA na crista a
    mediana é −4 % a −5 %.
+
+> **Atenção (D33, 21/12/2026):** nos taludes com NA, o Slide das camadas B e B-sobol usou γ abaixo do NA
+> e o PLAXIS usou γsat = γ + 2. As comparações entre os dois programas com NA acima não valem e serão
+> refeitas. A verificação da redução adimensional continua válida dentro de cada programa.
