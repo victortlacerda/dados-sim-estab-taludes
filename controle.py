@@ -169,6 +169,29 @@ def laco_ciclo():
             proximo = time.time() + CICLO["horas"] * 3600
 
 
+def laco_reerguer():
+    """Religa um lote que caiu com erro (processo saiu com código diferente de 0) sem ninguém ter pedido.
+    Só vale para lotes abertos por este painel, sem PARAR_<software>.txt, e no máximo 5 vezes por hora."""
+    vezes = {}
+    while True:
+        time.sleep(60)
+        for sw in list(workers):
+            w = workers.get(sw)
+            if w is None or w.poll() in (None, 0) or os.path.exists(os.path.join(AQUI, f"PARAR_{sw}.txt")):
+                continue
+            if CICLO["trava"].locked():      # o ciclo está mexendo no PLAXIS
+                continue
+            time.sleep(5)                    # tempo para um "matar" em andamento tirar o lote da lista
+            if workers.get(sw) is not w:
+                continue
+            recentes = [t for t in vezes.get(sw, []) if time.time() - t < 3600]
+            if len(recentes) >= 5:
+                continue
+            vezes[sw] = recentes + [time.time()]
+            registrar(f"o lote {sw} caiu (código {w.returncode}, ver worker_{sw}.txt); religando")
+            registrar(executar(f"worker {sw}", ""))
+
+
 def executar(linha, resp):
     p = linha.split()
     if not p:
@@ -241,6 +264,7 @@ def main():
     print(f"Ciclo automático do PLAXIS: {'ligado' if CICLO['ligado'] else 'desligado'}, "
           f"a cada {CICLO['horas']:g} h (registro em ciclo_plaxis.txt)\n")
     threading.Thread(target=laco_ciclo, daemon=True).start()
+    threading.Thread(target=laco_reerguer, daemon=True).start()
     versao = os.path.getmtime(os.path.abspath(__file__))
     while True:
         if os.path.getmtime(os.path.abspath(__file__)) != versao and not CICLO["trava"].locked():

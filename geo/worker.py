@@ -58,10 +58,17 @@ def status(con, software, caminho, extra):
     eta = (datetime.now() + timedelta(seconds=pend * media)).isoformat(timespec="minutes") if media else None
     dados = {"software": software, "atualizado": agora(), "contagem": q, "media_s_ultimos_50": media,
              "previsao_termino": eta, **extra}
+    # No Windows, os.replace falha (WinError 5) se outro programa estiver lendo o status nesse instante.
+    # O status é só informativo: tenta por 2 s e segue; nunca derruba o lote (D35).
     tmp = caminho + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(dados, f, indent=1, ensure_ascii=False)
-    os.replace(tmp, caminho)
+    for _ in range(10):
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(dados, f, indent=1, ensure_ascii=False)
+            os.replace(tmp, caminho)
+            return
+        except OSError:
+            time.sleep(0.2)
 
 
 def sem_servidor(tb):

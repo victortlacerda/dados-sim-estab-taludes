@@ -336,3 +336,11 @@ conferida com quatro números de estabilidade tabelados (φ = 0, talude vertical
   todos os casos com c' > 0 com trinca de tração seca;
 - camada BP (PLAXIS, 144 execuções): pontos fora da curva refeitos com 1000 passos e incremento padrão;
 - a busca não circular sai da análise principal. Substitui a D32 para o artigo.
+
+### D35 — O arquivo de status não derruba mais o lote; o painel religa lote que caiu
+**Data:** 2026-12-22
+**Decisão:** se o `status_<software>.json` estiver aberto por outro programa, o worker tenta por 2 s e segue.
+O painel verifica a cada minuto se um lote aberto por ele saiu com erro e o religa (até 5 vezes por hora),
+menos quando existe `PARAR_<software>.txt` ou quando ele foi encerrado com `matar`.
+**Motivo:** em 22/12 o lote do Slide caiu três vezes com `PermissionError: [WinError 5]` ao trocar o
+arquivo de status; na última, às 15h33, ficou parado mais de 3 h e meia.
