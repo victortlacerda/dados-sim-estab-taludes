@@ -24,13 +24,15 @@ def modelo(p):
 
 class Plaxis2D(_Motor):
     def rodar(self, p, variante, pasta_saida=None, **kw):
-        malha = self.malha
+        malha, passos = self.malha, self.max_passos
         if "malha" in p:   # camada M: malha do caso no lugar da do config
             self.malha = float(p["malha"])
+        if "max_passos" in p:   # camada BP: mais passos na fase Safety
+            self.max_passos = int(p["max_passos"])
         try:
             r = super().rodar(modelo(p), variante, pasta_saida, **kw)
         finally:
-            self.malha = malha
+            self.malha, self.max_passos = malha, passos
         if "malha" in p:
             r["malha"] = float(p["malha"])
         return r

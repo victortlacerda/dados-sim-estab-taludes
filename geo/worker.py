@@ -81,6 +81,8 @@ def lambda_cphi(p):
 
 def msf_para(cfg_plaxis, p):
     """Incremento inicial de Msf maior para taludes muito resistentes (FS de 8 a 11)."""
+    if "max_passos" in p:   # camada BP: incremento padrão, com mais passos
+        return None
     regra = cfg_plaxis.get("msf_alto", {"lambda_min": 1.0, "incremento": 0.5})
     lam = lambda_cphi(p)
     if regra and lam is not None and lam >= regra["lambda_min"]:

@@ -315,6 +315,53 @@ def gerar_N():
                     yield dict(px, teste="sem_corte_tracao"), "plaxis2d", ["psi0"]
 
 
+def gerar_BE(con):
+    """Equilíbrio limite final das camadas B e B-sobol (D34), só busca circular, c' > 0:
+    - taludes com NA: refeitos com gamma_sat abaixo do NA (o Slide usava gamma em todo o talude);
+    - todos: com trinca de tração seca na crista (Rankine, limitada a H/2)."""
+    for (txt,) in con.execute("SELECT params FROM casos WHERE camada IN ('B', 'B-sobol') ORDER BY camada, id").fetchall():
+        p = json.loads(txt)
+        if sem_coesao(p):
+            continue
+        m = next(iter(p["materiais"].values()))
+        base = dict(p, base=id_caso(p))
+        if p["na"]:
+            base["slide_gsat"] = True
+            yield dict(base, teste="gsat")
+        z = round(min(2.0 * m["c"] / m["gamma"] * math.tan(math.radians(45.0 + m["phi"] / 2.0)), 0.5 * p["H"]), 3)
+        if z >= 0.1:
+            yield dict(base, trinca={"z": z, "tipo": "dry"}, teste="trinca")
+
+
+def fora_da_curva(con, tol=0.04):
+    """Execuções do PLAXIS na camada B que fogem mais de ``tol`` da tendência em β (D34): para cada β, a
+    mediana dos vizinhos a até 3°, corrigida pela reta ajustada neles. Devolve [(params, variante, desvio)]."""
+    import numpy as np
+    series = {}
+    for txt, var, fs in con.execute(
+            "SELECT c.params, e.variante, CAST(json_extract(e.resultado, '$.FS') AS REAL) FROM execucoes e "
+            "JOIN casos c ON c.id = e.caso_id WHERE c.camada = 'B' AND e.software = 'plaxis2d' AND e.status = 'ok'"):
+        p = json.loads(txt)
+        series.setdefault((p["na"]["hw_rel"] if p["na"] else -1, p["lambda"], var), {})[p["beta"]] = (fs, p)
+    fora = []
+    for (_, _, var), s in series.items():
+        for b, (fs, p) in s.items():
+            viz = [x for x in s if 0 < abs(x - b) <= 3]
+            if len(viz) < 4:
+                continue
+            a = np.polyfit(viz, [s[x][0] for x in viz], 1)[0]
+            ref = float(np.median([s[x][0] - a * (x - b) for x in viz]))
+            if abs(fs / ref - 1) > tol:
+                fora.append((p, var, fs / ref - 1))
+    return fora
+
+
+def gerar_BP(con):
+    """Refaz no PLAXIS os pontos fora da curva da camada B com mais passos e sem o incremento maior de Msf."""
+    for p, var, _ in fora_da_curva(con):
+        yield dict(p, base=id_caso(p), max_passos=1000, teste="foracurva"), var
+
+
 def gerar_S():
     """Sensibilidade a E e nu (só PLAXIS): 8 taludes-base x E (10, 30, 100 MPa) x nu (0,25; 0,30; 0,35).
     Mostra que o FS por redução de resistência quase não depende da rigidez."""
@@ -385,6 +432,12 @@ def main(argv=None):
             n = inserir(con, "A", gerar_A(), ["slide2"], prioridade=300, filtro=filtro_A)
         elif a.camada == "B":
             n = inserir(con, "B", gerar_B(), ["plaxis2d", "slide2"], prioridade=200)
+        elif a.camada == "BE":
+            n = inserir(con, "BE", gerar_BE(con), ["slide2"], prioridade=100, variantes=["circular"])
+        elif a.camada == "BP":
+            n = 0
+            for p, var in list(gerar_BP(con)):
+                n += inserir(con, "BP", [p], ["plaxis2d"], prioridade=100, variantes=[var])
         elif a.camada == "N":   # piloto dos taludes com NA: cada caso com o seu programa e variantes
             n = 0
             for p, sw, vs in gerar_N():

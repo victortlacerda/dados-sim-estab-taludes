@@ -308,3 +308,31 @@ antes de refazer o banco:
 - Slide com trinca de tração na crista, seca, e também cheia de água com NA na crista;
 - PLAXIS sem corte de tração nos taludes com NA.
 São 300 execuções no Slide e 30 no PLAXIS. Os modelos das camadas antigas não mudam.
+
+### D34 — Rodada final: Slide só com busca circular, γsat e trinca; pontos do PLAXIS fora da curva
+**Data:** 2026-12-22
+**Resultado do piloto (camada N, D33).** Foi criada uma referência independente para os 15 taludes secos:
+análise limite com espiral logarítmica (solução de Chen, 1975, sem corte de tração, fluxo associado),
+conferida com quatro números de estabilidade tabelados (φ = 0, talude vertical, 3,83; φ = 20°, β = 45°,
+60° e 75°: 16,16; 10,39; 7,48). Diferença mediana do FS em relação a ela:
+
+| Modelo sem trinca e sem corte de tração | Mediana | Faixa |
+|---|---|---|
+| PLAXIS, ψ = φ' | +0,6 % | −0,3 % a +2,3 % |
+| PLAXIS, ψ = 0 | −0,4 % | −4,0 % a +0,6 % |
+| Bishop simplificado circular | −1,3 % | −7,9 % a +0,1 % |
+| Spencer circular | +6,5 % | −2,5 % a +14,0 % |
+| Spencer não circular, Simulated Annealing | −5,2 % | −14,5 % a +1,7 % |
+
+- O Spencer circular fica alto nos taludes íngremes e coesivos porque nas superfícies críticas ele não
+  converge (tração) e elas são descartadas. O resíduo de −5 % a −12 % da D29 vinha daí.
+- O Simulated Annealing não serve: acha FS até 14,5 % abaixo da solução de referência.
+- Com corte de tração, o FS do PLAXIS cai 3 % a 16 % (seco). O PLAXIS com corte concorda com o Slide
+  circular com trinca seca: medianas de +2 % (seco e hw/H = 0,5) e −0,3 % (hw/H = 1).
+- Na camada B, 144 de 6832 execuções do PLAXIS fogem mais de 4 % da tendência em β (até −94 %): a fase
+  Safety parou antes do patamar.
+**Decisão:**
+- camada BE (Slide, busca circular, 8188 execuções): casos com NA de B e B-sobol refeitos com γsat, e
+  todos os casos com c' > 0 com trinca de tração seca;
+- camada BP (PLAXIS, 144 execuções): pontos fora da curva refeitos com 1000 passos e incremento padrão;
+- a busca não circular sai da análise principal. Substitui a D32 para o artigo.

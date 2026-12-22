@@ -59,15 +59,22 @@ class Slide2:
         def limpar(pts):   # o corte cria vértices repetidos na borda (diferença de arredondamento)
             pts = [(round(x, 6), round(y, 6)) for x, y in pts]
             return [q for i, q in enumerate(pts) if abs(q[0] - pts[i - 1][0]) + abs(q[1] - pts[i - 1][1]) > 1e-4]
+        na = [(round(x, 6), round(y, 6)) for x, y in na]
         baixo = Polygon([(na[0][0] - 1, -1.0), (na[0][0] - 1, na[0][1])] + na
                         + [(na[-1][0] + 1, na[-1][1]), (na[-1][0] + 1, -1.0)])
         out = []
         for r in regioes:
-            pol = Polygon(r["pts"])
+            pol = Polygon([(round(x, 6), round(y, 6)) for x, y in r["pts"]])
             for sufixo, g in (("", pol.difference(baixo)), (SAT, pol.intersection(baixo))):
                 for parte in getattr(g, "geoms", [g]):
-                    if parte.geom_type == "Polygon" and parte.area > 1e-6:
-                        out.append({"material": r["material"] + sufixo, "pts": limpar(list(parte.exterior.coords)[:-1])})
+                    if parte.geom_type != "Polygon" or parte.area < 1e-3:
+                        continue
+                    # buffer(0) tira "espinhos" de área zero (ida e volta sobre a mesma aresta)
+                    limpo = Polygon(limpar(list(parte.exterior.coords)[:-1])).buffer(0)
+                    for q in getattr(limpo, "geoms", [limpo]):
+                        if q.area > 1e-3:
+                            out.append({"material": r["material"] + sufixo,
+                                        "pts": limpar(list(q.exterior.coords)[:-1])})
         return out
 
     def secao(self, p):
