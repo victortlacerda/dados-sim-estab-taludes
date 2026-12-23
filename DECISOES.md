@@ -344,3 +344,18 @@ O painel verifica a cada minuto se um lote aberto por ele saiu com erro e o reli
 menos quando existe `PARAR_<software>.txt` ou quando ele foi encerrado com `matar`.
 **Motivo:** em 22/12 o lote do Slide caiu três vezes com `PermissionError: [WinError 5]` ao trocar o
 arquivo de status; na última, às 15h33, ficou parado mais de 3 h e meia.
+
+### D36 — Rodada final conferida: a busca circular do Slide falha em taludes suaves com NA
+**Data:** 2026-12-23
+**Contexto:** BE (8188) e BP (144) terminaram em 23/12 às 4h, sem erros. `geo/tabela.py` passou a juntar os dois
+ao caso de origem.
+**Resultado:** o FS do Slide com NA dava um salto de até 8 % em β = 19°, ausente no PLAXIS. Um Bishop próprio
+com busca exaustiva (`validacao/bishop_exaustivo`) confere com o Slide nos taludes secos (mediana +0,4 %), mas com
+NA e β < 30° o Slide fica acima: mediana de +2 % a +4 % e até +18 %. Mais de 2 % acima: 828 dos taludes com NA sem
+trinca e 796 dos com trinca. Quase sempre a superfície crítica sai à frente do pé e o Auto Refine só devolveu
+superfícies que saem no pé ou na face. A causa dentro do Slide não foi identificada.
+**Decisão:**
+- com NA, o FS do Slide não é usado no artigo enquanto a busca desses casos não for corrigida;
+- o FS de equilíbrio limite é o menor entre sem trinca e com trinca. Com a trinca de Rankine imposta, o FS sobe
+  em taludes suaves, porque a superfície é obrigada a passar por uma trinca mais funda que a crítica;
+- a comparação principal com o equilíbrio limite usa o PLAXIS com ψ = φ' (fluxo associado).

@@ -137,3 +137,35 @@ PLAXIS): γw/γ explica parte do erro, não todo.
 > **Atenção (D33, 21/12/2026):** nos taludes com NA, o Slide das camadas B e B-sobol usou γ abaixo do NA
 > e o PLAXIS usou γsat = γ + 2. As comparações entre os dois programas com NA acima não valem e serão
 > refeitas. A verificação da redução adimensional continua válida dentro de cada programa.
+
+## Rodada final e busca exaustiva de Bishop (23/12/2026, D36)
+
+Substitui as comparações anteriores com NA. Faixa foco, camadas B e B-sobol; mediana [percentis 5 e 95].
+
+**Busca do Slide.** (FS do Slide / FS do Bishop exaustivo − 1), sem trinca:
+
+| Condição | β 15° a 30° | β 30° a 45° | β 45° a 60° | β 60° a 75° |
+|---|---|---|---|---|
+| Seco | +0,3 % [+0,1; +0,6] | +0,3 % [+0,2; +0,8] | +0,6 % [+0,2; +1,5] | +1,2 % [−3,4; +2,7] |
+| NA no pé | +2,5 % [+0,2; +11,8] | +0,3 % [+0,2; +2,1] | +0,6 % [+0,2; +1,5] | +1,2 % [−3,4; +2,5] |
+| NA a meia altura | +2,6 % [+1,2; +12,6] | +0,6 % [+0,2; +3,6] | +0,9 % [+0,2; +2,0] | +1,2 % [−3,4; +2,8] |
+| NA na crista | +1,8 % [+0,6; +6,2] | +0,5 % [+0,3; +3,6] | +0,9 % [+0,4; +1,8] | +1,4 % [−3,3; +2,8] |
+
+**Equilíbrio limite × elementos finitos.** (Bishop exaustivo, menor entre sem trinca e com trinca seca /
+PLAXIS com ψ = φ' e corte de tração − 1):
+
+| Condição | β 15° a 30° | β 30° a 45° | β 45° a 60° | β 60° a 75° |
+|---|---|---|---|---|
+| Seco | +0,7 % [−0,1; +1,8] | +0,8 % [−0,9; +2,2] | −0,7 % [−3,6; +2,0] | −3,2 % [−5,7; +0,6] |
+| NA no pé | +1,3 % [+0,5; +2,5] | +1,0 % [−0,6; +2,5] | −0,7 % [−3,6; +1,8] | −3,2 % [−5,8; +0,5] |
+| NA a meia altura | +1,1 % [+0,2; +2,2] | +1,6 % [−0,2; +2,6] | −0,7 % [−3,9; +1,7] | −3,4 % [−5,6; +0,8] |
+| NA na crista | +1,8 % [+1,0; +3,3] | +2,9 % [+0,0; +4,7] | +0,3 % [−1,6; +3,7] | −1,9 % [−4,5; +2,3] |
+
+Nos 4440 taludes da faixa foco, 96 % ficam a até ±5 % e 80 % a até ±3 % (extremos −6,6 % e +12,0 %).
+
+**Dilatância.** FS com ψ = φ' em relação a ψ = 0: +13 % (λ ≤ 0,03), +8,7 % (0,03 a 0,08), +4,5 % (0,08 a 0,15),
++2,3 % (0,15 a 0,35), +0,6 % (0,35 a 0,7) e +0,1 % (λ > 0,7). Para λ baixo, parte vem da dispersão numérica do
+ψ = 0: 81 pontos da camada B ainda fogem mais de 4 % da tendência em β, contra 4 com ψ = φ'.
+
+**Redução adimensional** (B-sobol, 256 casos por condição), erro absoluto mediano (p95): PLAXIS ψ = φ' 0,4 % (1,8 %)
+seco, 0,6 % (1,8 %) NA no pé, 0,6 % (2,3 %) meia altura, 1,3 % (4,0 %) crista.

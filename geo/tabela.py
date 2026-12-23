@@ -1,17 +1,18 @@
-"""Exporta o banco para uma tabela plana (CSV), um caso por linha, pronta para as análises (D32).
+"""Exporta o banco para uma tabela plana (CSV), um caso por linha, pronta para as análises (D32, D36).
 
 Uso:  python -m geo.tabela banco.sqlite tabela_casos.csv
 
 Colunas:
 - parâmetros do caso: camada, faixa (foco / referencia / estendida), H, beta, gamma, c, phi, lambda,
-  hw_rel, teste (camadas M e T);
-- Slide, por método: FS da busca circular (``circ_<método>``), da não circular (``nc_<método>``) e o
-  FS mínimo entre as duas (``min_<método>``). O mínimo é o FS do talude para aquele método: a busca
-  não circular nem sempre otimiza a superfície de cada método (D32), então às vezes acha FS maior que
-  a circular; a coluna ``nc_maior_<método>`` marca esses casos (diferença > 2 %);
-- PLAXIS: ``px_psi0`` e ``px_psiphi`` (FS da redução φ-c).
+  hw_rel, teste (camadas M, T e N);
+- ``circ_<método>``: FS do Slide, busca circular, sem trinca. Nos taludes com NA das camadas B e B-sobol
+  vale a rodada final (camada BE, γsat abaixo do NA, D33 e D34);
+- ``trinca_<método>``: o mesmo com trinca de tração seca (Rankine, no máximo H/2); ``z_trinca`` em m;
+- ``px_psi0`` e ``px_psiphi``: FS do PLAXIS (redução φ-c, com corte de tração). Os pontos refeitos com
+  1000 passos (camada BP) substituem os originais; ``px_refeito`` diz quais.
 
-FS ausente (programa não rodou, c' = 0 no PLAXIS, erro, ou FS = -1000 do Slide) fica vazio.
+As camadas BE e BP não têm linha própria: entram na linha do caso de origem (``base``). A busca não
+circular fica só no banco (D34). FS ausente (não rodou, c' = 0 no PLAXIS, erro, FS = -1000) fica vazio.
 """
 from __future__ import annotations
 
@@ -33,7 +34,6 @@ METODOS = {
     "lowe": "lowe-karafiath",
     "gle": "gle/morgenstern-price",
 }
-TOL_NC = 1.02   # nc > 1,02 × circular conta como busca não circular que não achou o mínimo
 
 
 def _fs(resultado, chave):
@@ -55,8 +55,14 @@ def linhas(con):
             casos[cid]["slide"][var] = r
         else:
             casos[cid]["plaxis"][var] = r.get("FS")
+    final = {}      # id do caso de origem -> {teste: caso da rodada final}
+    for k in casos.values():
+        if k["camada"] in ("BE", "BP"):
+            final.setdefault(k["p"]["base"], {})[k["p"]["teste"]] = k
     for cid, k in casos.items():
-        p = k["p"]
+        if k["camada"] in ("BE", "BP"):
+            continue
+        p, novo = k["p"], final.get(cid, {})
         m = next(iter(p["materiais"].values())) if len(p["materiais"]) == 1 else {}
         na = p.get("na")
         lin = {
@@ -66,16 +72,18 @@ def linhas(con):
             "hw_rel": "" if not na else na.get("hw_rel"),
             "n_camadas": len(p["materiais"]),
         }
-        circ, nc = k["slide"].get("circular", {}), k["slide"].get("naocircular", {})
+        circ = k["slide"].get("circular", {})
+        if na and k["camada"] in ("B", "B-sobol"):   # o original usou γ abaixo do NA: não vale (D33)
+            circ = novo["gsat"]["slide"].get("circular", {}) if "gsat" in novo else {}
+        tri = novo["trinca"] if "trinca" in novo else None
+        lin["z_trinca"] = tri["p"]["trinca"]["z"] if tri else None
         for nome, chave in METODOS.items():
-            a, b = _fs(circ, chave), _fs(nc, chave)
-            lin[f"circ_{nome}"] = a
-            lin[f"nc_{nome}"] = b
-            validos = [x for x in (a, b) if x is not None]
-            lin[f"min_{nome}"] = min(validos) if validos else None
-            lin[f"nc_maior_{nome}"] = int(a is not None and b is not None and b > TOL_NC * a)
-        lin["px_psi0"] = k["plaxis"].get("psi0")
-        lin["px_psiphi"] = k["plaxis"].get("psiphi")
+            lin[f"circ_{nome}"] = _fs(circ, chave)
+            lin[f"trinca_{nome}"] = _fs(tri["slide"].get("circular", {}), chave) if tri else None
+        refeito = novo["foracurva"]["plaxis"] if "foracurva" in novo else {}
+        for var in ("psi0", "psiphi"):
+            lin[f"px_{var}"] = refeito.get(var, k["plaxis"].get(var))
+        lin["px_refeito"] = " ".join(sorted(refeito))
         yield lin
 
 
