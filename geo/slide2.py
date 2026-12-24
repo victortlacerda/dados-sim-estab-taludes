@@ -26,6 +26,17 @@ BUSCA = {"circular": {"tipo": "circular", "metodo": "autorefine"},
          "nc_spencer": {"tipo": "nao_circular", "metodo": "autorefine"},
          "nc_gle": {"tipo": "nao_circular", "metodo": "autorefine"},
          "nc_sa_spencer": {"tipo": "nao_circular", "metodo": "annealing"}}
+# Buscas circulares com o NA completo (D37). O módulo 03 corta os trechos do NA que correm sobre o terreno
+# (à frente do pé; na crista com hw = H) e o Slide descarta as superfícies que passam onde não há NA definido.
+# ``na_completo``: devolve esses trechos; ``folga_na``: em vez disso, rebaixa o NA (m);
+# ``sli``: campos trocados na seção do .sli.
+_AR = {"tipo": "circular", "metodo": "autorefine"}
+BUSCA.update({
+    "b2_na": dict(_AR, na_completo=True),
+    "b2_folga": dict(_AR, folga_na=0.01),
+    "b2_na_d20": dict(_AR, na_completo=True, sli=("maxcoverage search", {"divisionsalong": 20})),
+})
+METODOS.update({v: METODOS_TODOS for v in BUSCA if v.startswith("b2_")})
 SAT = "__sat"   # sufixo do material abaixo do NA quando o caso pede gamma_sat no Slide (D33)
 
 
@@ -47,12 +58,17 @@ class Slide2:
         self.aslide, self.timeout = aslide, timeout
 
     @staticmethod
-    def _dividir_no_na(p, regioes):
+    def _na(p):
+        folga = p.get("_folga_na", 0.0)
+        return [(x, y - folga) for x, y in G.nivel_agua(p)]
+
+    @classmethod
+    def _dividir_no_na(cls, p, regioes):
         """Corta cada região na linha do NA: acima fica gamma, abaixo gamma_sat (como no PLAXIS). O Slide 6
         só tem um peso específico por material, então a parte de baixo vira outro material, com o mesmo
         c' e phi'."""
         from shapely.geometry import Polygon
-        na = G.nivel_agua(p)
+        na = cls._na(p)
         if not na:
             return regioes
 
@@ -84,7 +100,7 @@ class Slide2:
             regioes = self._dividir_no_na(p, regioes)
         for k, r in enumerate(regioes, 1):
             regs[k] = {"material": r["material"], "aneis": {0: list(r["pts"])}}
-        na = [(i, x, y, "planilha") for i, (x, y) in enumerate(G.nivel_agua(p))]
+        na = [(i, x, y, "planilha") for i, (x, y) in enumerate(self._na(p))]
         if p.get("slide_gsat"):   # mesmo arredondamento das regiões cortadas
             na = [(i, round(x, 6), round(y, 6), org) for i, x, y, org in na]
         return {"n": 1, "nome": "caso", "cota_real": None, "regioes": regs, "na": na, "cargas": [], "grelha": None}
@@ -101,17 +117,46 @@ class Slide2:
         return out
 
     def gerar(self, p, variante, destino):
+        if BUSCA[variante].get("folga_na"):
+            p = dict(p, _folga_na=BUSCA[variante]["folga_na"])
         mats = self.materiais(p)
         geo = self.P.montar_secao(self.secao(p), mats, "right to left")
         busca = BUSCA[variante]
+        if busca.get("na_completo") and geo["na"]:
+            self._completar_na(geo)
         geo["grelha"] = None
         if busca["tipo"] == "circular" and busca["metodo"] == "grid":
             geo["grelha"] = self.P.grelha_do_script(geo["terreno_pts"], "right to left")
         sli = self.P.gerar_sli(self.base_sli, geo, mats, METODOS[variante], busca)
+        if busca.get("sli"):
+            sli = self._campos(sli, *busca["sli"])
         if p.get("trinca"):
             sli = self.trinca(sli, geo, p["trinca"])
         self.P.gravar_slim(self.base_slim, Path(destino), sli)
         return geo["avisos"]
+
+    @staticmethod
+    def _completar_na(geo):
+        """Prolonga o NA sobre o terreno até as duas bordas do modelo (índices de vértices)."""
+        x = {i: v[0] for i, v in enumerate(geo["vertices"], 1)}
+        na, ter = list(geo["na"]), geo["terreno"]
+        esq = [i for i in ter if x[i] < x[na[0]] - 1e-6]
+        dir_ = [i for i in ter if x[i] > x[na[-1]] + 1e-6]
+        geo["na"] = esq + na + dir_
+
+    @staticmethod
+    def _campos(sli, secao, campos):
+        """Troca campos ``nome: valor`` dentro de uma seção do .sli; falha se a seção ou o campo não existir."""
+        import re
+        m = re.search(rf"(?ms)^{re.escape(secao)}:\n.*?(?=^\S|\Z)", sli)
+        if not m:
+            raise ValueError(f"não achei a seção {secao}")
+        bloco = m.group(0)
+        for k, v in campos.items():
+            bloco, n = re.subn(rf"(?m)^(  {k}:).*$", rf"\g<1> {v}", bloco, count=1)
+            if n != 1:
+                raise ValueError(f"{secao}: não achei {k}")
+        return sli[:m.start()] + bloco + sli[m.end():]
 
     def trinca(self, sli, geo, trinca):
         """Linha de trinca de tração (seca) a uma profundidade z abaixo da crista, da face do talude
@@ -151,7 +196,7 @@ class Slide2:
         modelo = self.C.ler_modelo(m[".sli"])
         res = self.C.ler_resultado(m[".s01"])
         metodos = {}
-        proibidos = set(SO_CIRCULAR.values()) if variante != "circular" else set()
+        proibidos = set(SO_CIRCULAR.values()) if BUSCA[variante]["tipo"] != "circular" else set()
         for nome, d in res["minimos"].items():
             if nome in proibidos:
                 continue

@@ -15,6 +15,7 @@ Comandos aceitos (um por arquivo, uma linha):
     ciclo on|off|agora        reinício automático do PLAXIS (padrão: ligado, a cada
                               config.json -> ciclo_plaxis.horas, 1 h). "agora" faz um ciclo já.
     estado                    grava o estado dos workers
+    busca piloto|final|relatorio   correção da busca do Slide com NA (geo/busca.py, D37)
     exportar                  grava tabela_casos.csv (um caso por linha, FS de cada programa)
     atualizar                 extrai atualizacao.zip (código novo do geo/) sobre a pasta
     sair                      fecha este painel
@@ -22,6 +23,10 @@ Comandos aceitos (um por arquivo, uma linha):
 Qualquer outra coisa é recusada. A resposta vai para comandos/resposta_<arquivo>.txt.
 Para desligar: feche esta janela ou mande o comando `sair`.
 Quando controle.py é atualizado, o painel se reabre sozinho com o código novo.
+
+Roteiro: se existir roteiro.txt, o painel executa uma linha por vez (os mesmos comandos acima, mais
+`esperar busca`, que espera acabarem as execuções da correção da busca) e apaga a linha feita. Fechar e abrir
+o painel não perde o lugar. Se um passo falha, o arquivo vira roteiro_parado.txt. Registro em roteiro_log.txt.
 
 Ciclo automático do PLAXIS (só com o painel aberto): a cada N horas o painel pede a parada do
 worker, espera o caso atual terminar (espera_min, 45 min; depois encerra), fecha e reabre o PLAXIS com
@@ -31,6 +36,7 @@ hora, sem esperar (caso travado). Registro em ciclo_plaxis.txt.
 """
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -192,6 +198,64 @@ def laco_reerguer():
             registrar(executar(f"worker {sw}", ""))
 
 
+def pendentes_busca():
+    con = sqlite3.connect(os.path.join(AQUI, "banco.sqlite"), timeout=60)
+    try:
+        return con.execute("SELECT COUNT(*) FROM execucoes WHERE software='slide2' AND variante LIKE 'b2_%' "
+                           "AND status IN ('pendente','rodando')").fetchone()[0]
+    finally:
+        con.close()
+
+
+def laco_roteiro():
+    arq = os.path.join(AQUI, "roteiro.txt")
+
+    def anotar(msg):
+        linha = f"{datetime.now().isoformat(timespec='seconds')} {msg}"
+        print(linha)
+        with open(os.path.join(AQUI, "roteiro_log.txt"), "a", encoding="utf-8") as f:
+            f.write(linha + "\n")
+    avisado = None
+    while True:
+        time.sleep(5)
+        try:
+            if not os.path.exists(arq):
+                continue
+            passos = [x.strip() for x in open(arq, encoding="utf-8-sig") if x.strip() and not x.startswith("#")]
+            if not passos:
+                os.remove(arq)
+                anotar("roteiro terminado")
+                continue
+            passo, falhou = passos[0], False
+            if passo == "esperar busca":
+                n = pendentes_busca()
+                if n:
+                    if avisado != passos:
+                        anotar(f"esperando {n} execuções do Slide")
+                        avisado = passos
+                    w = workers.get("slide2")
+                    if (not os.path.exists(os.path.join(AQUI, "PARAR_slide2.txt")) and not worker_vivo("slide2")
+                            and (w is None or w.poll() == 0)):
+                        anotar(executar("worker slide2", ""))
+                    time.sleep(25)
+                    continue
+                msg = "execuções terminadas"
+            else:
+                msg = executar(passo, os.path.join(PASTA, "resposta_roteiro.saida"))
+                falhou = msg.startswith("recusado") or ("código" in msg and "código 0" not in msg)
+            anotar(f"{passo} -> {msg}")
+            if falhou:
+                os.replace(arq, os.path.join(AQUI, "roteiro_parado.txt"))
+                anotar("roteiro parado neste passo (roteiro_parado.txt)")
+                continue
+            with open(arq + ".tmp", "w", encoding="utf-8") as f:
+                f.write("\n".join(passos[1:]) + "\n")
+            os.replace(arq + ".tmp", arq)
+        except Exception as e:  # noqa: BLE001 - o roteiro nunca derruba o painel
+            anotar(f"roteiro: {type(e).__name__}: {e}")
+            time.sleep(60)
+
+
 def executar(linha, resp):
     p = linha.split()
     if not p:
@@ -227,6 +291,9 @@ def executar(linha, resp):
         rc = rodar(["powershell", "-NoProfile", "-Command", ps], resp)
         workers.pop(sw, None)
         return f"matar {sw}: código {rc} (pids em {os.path.basename(resp)})"
+    if cmd == "busca" and arg and arg[0] in ("piloto", "final", "relatorio"):
+        rc = rodar([GERAL, "-m", "geo.busca", arg[0], "banco.sqlite"], resp)
+        return f"busca {arg[0]}: código {rc}"
     if cmd == "exportar":
         rc = rodar([GERAL, "-m", "geo.tabela", "banco.sqlite", "tabela_casos.csv"], resp)
         return f"exportar: código {rc} (tabela_casos.csv)"
@@ -265,6 +332,7 @@ def main():
           f"a cada {CICLO['horas']:g} h (registro em ciclo_plaxis.txt)\n")
     threading.Thread(target=laco_ciclo, daemon=True).start()
     threading.Thread(target=laco_reerguer, daemon=True).start()
+    threading.Thread(target=laco_roteiro, daemon=True).start()
     versao = os.path.getmtime(os.path.abspath(__file__))
     while True:
         if os.path.getmtime(os.path.abspath(__file__)) != versao and not CICLO["trava"].locked():

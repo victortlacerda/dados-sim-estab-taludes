@@ -1,0 +1,7 @@
+busca piloto
+worker slide2
+esperar busca
+busca final
+esperar busca
+busca relatorio
+exportar

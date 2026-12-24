@@ -1,0 +1,21 @@
+circular  calculados 27, faltam  0, maior diferença +17.9 %, até 1 %: 3, tempo médio 4.4 s, não passa
+             +17.9 %  β 19°, λ 2, NA 0.5, trinca
+             +17.3 %  β 19°, λ 2, NA 0.5, gsat
+             +15.1 %  β 19°, λ 0.65, NA 0.0, trinca
+             +14.3 %  β 21°, λ 2, NA 1.0, trinca
+b2_na     calculados 27, faltam  0, maior diferença +0.4 %, até 1 %: 27, tempo médio 4.0 s, PASSA
+              +0.4 %  β 26°, λ 2, NA 0.5, trinca
+              +0.4 %  β 19°, λ 0.65, NA 0.0, gsat
+              +0.4 %  β 15°, λ 0.1, NA 0.5, trinca
+              +0.4 %  β 23°, λ 0.65, NA 0.0, gsat
+b2_folga  calculados 27, faltam  0, maior diferença +3.0 %, até 1 %: 0, tempo médio 3.0 s, não passa
+              +3.0 %  β 26°, λ 2, NA 0.5, trinca
+              +3.0 %  β 19°, λ 0.65, NA 0.0, gsat
+              +3.0 %  β 15°, λ 0.1, NA 0.5, trinca
+              +3.0 %  β 23°, λ 0.65, NA 0.0, gsat
+b2_na_d20 calculados 27, faltam  0, maior diferença +0.3 %, até 1 %: 27, tempo médio 9.0 s, PASSA
+              +0.3 %  β 26°, λ 2, NA 0.5, trinca
+              +0.3 %  β 19°, λ 0.65, NA 0.0, gsat
+              +0.3 %  β 15°, λ 0.1, NA 0.5, trinca
+              +0.3 %  β 23°, λ 0.65, NA 0.0, gsat
+busca escolhida: b2_na

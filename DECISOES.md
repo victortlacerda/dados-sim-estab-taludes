@@ -359,3 +359,18 @@ superfícies que saem no pé ou na face. A causa dentro do Slide não foi identi
 - o FS de equilíbrio limite é o menor entre sem trinca e com trinca. Com a trinca de Rankine imposta, o FS sobe
   em taludes suaves, porque a superfície é obrigada a passar por uma trinca mais funda que a crítica;
 - a comparação principal com o equilíbrio limite usa o PLAXIS com ψ = φ' (fluxo associado).
+
+### D37 — Causa do FS alto do Slide com NA: o NA do modelo estava incompleto; correção em roteiro automático
+**Data:** 2026-12-23
+**Causa.** O erro é do gerador de modelos deste projeto, não do Slide. O módulo 03 do slide2-automacao corta os
+trechos do NA que correm sobre o terreno: à frente do pé (sempre) e atrás da crista (hw = H). Sem NA definido
+ali, o Slide não aproveita as superfícies que passam por esses trechos. Nos 2520 modelos com NA conferidos (H = 10 m,
+β < 45°) nenhuma superfície sai a mais de 1 m à frente do pé (menor x = 19,05 m, pé em 20 m).
+**Correção.** O NA volta a ir de borda a borda, sobre o terreno (busca `b2_na`). Piloto de 27 casos com três opções:
+`b2_na`, `b2_na_d20` (o mesmo com 20 divisões) e `b2_folga` (NA 1 cm abaixo do terreno). Critério, fixado antes de rodar:
+diferença para o Bishop exaustivo de no máximo 3 % em todos e de no máximo 2 % em 90 % deles; entre as que passam, a mais
+rápida.
+**Execução.** O painel ganhou o roteiro (`roteiro.txt`, modelo em `windows/roteiro_busca.txt`): piloto, escolha, nova
+rodada dos 7021 casos BE com NA e exportação da tabela, sem intervenção. Se nenhuma opção passar, ele para.
+**Outra conversa (camada R).** Os 2425 taludes de β = 40° têm o mesmo defeito, com efeito pequeno: mediana de +0,3 %,
+37 dos 2375 calculados acima de 1 % e máximo de +2,1 % em relação ao Bishop exaustivo.

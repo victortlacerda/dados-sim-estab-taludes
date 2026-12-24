@@ -6,7 +6,8 @@ Colunas:
 - parâmetros do caso: camada, faixa (foco / referencia / estendida), H, beta, gamma, c, phi, lambda,
   hw_rel, teste (camadas M, T e N);
 - ``circ_<método>``: FS do Slide, busca circular, sem trinca. Nos taludes com NA das camadas B e B-sobol
-  vale a rodada final (camada BE, γsat abaixo do NA, D33 e D34);
+  vale a rodada final (camada BE, γsat abaixo do NA, D33 e D34), com a busca escolhida no piloto quando ela
+  já rodou (D37; coluna ``busca_slide``);
 - ``trinca_<método>``: o mesmo com trinca de tração seca (Rankine, no máximo H/2); ``z_trinca`` em m;
 - ``px_psi0`` e ``px_psiphi``: FS do PLAXIS (redução φ-c, com corte de tração). Os pontos refeitos com
   1000 passos (camada BP) substituem os originais; ``px_refeito`` diz quais.
@@ -21,6 +22,7 @@ import json
 import sqlite3
 import sys
 
+from .busca import vencedora
 from .casos import faixa
 
 METODOS = {
@@ -55,6 +57,12 @@ def linhas(con):
             casos[cid]["slide"][var] = r
         else:
             casos[cid]["plaxis"][var] = r.get("FS")
+    venc = vencedora(con)
+
+    def busca(k):
+        """(nome da busca, resultado) de um caso BE: a busca escolhida no piloto ou, na falta, a original."""
+        nome = venc if venc in k["slide"] else "circular"
+        return nome, k["slide"].get(nome, {})
     final = {}      # id do caso de origem -> {teste: caso da rodada final}
     for k in casos.values():
         if k["camada"] in ("BE", "BP"):
@@ -72,14 +80,16 @@ def linhas(con):
             "hw_rel": "" if not na else na.get("hw_rel"),
             "n_camadas": len(p["materiais"]),
         }
-        circ = k["slide"].get("circular", {})
+        circ, nome_busca = k["slide"].get("circular", {}), "circular"
         if na and k["camada"] in ("B", "B-sobol"):   # o original usou γ abaixo do NA: não vale (D33)
-            circ = novo["gsat"]["slide"].get("circular", {}) if "gsat" in novo else {}
+            nome_busca, circ = busca(novo["gsat"]) if "gsat" in novo else ("", {})
         tri = novo["trinca"] if "trinca" in novo else None
+        nome_tri, res_tri = busca(tri) if tri else ("", {})
+        lin["busca_slide"], lin["busca_slide_trinca"] = nome_busca, nome_tri
         lin["z_trinca"] = tri["p"]["trinca"]["z"] if tri else None
         for nome, chave in METODOS.items():
             lin[f"circ_{nome}"] = _fs(circ, chave)
-            lin[f"trinca_{nome}"] = _fs(tri["slide"].get("circular", {}), chave) if tri else None
+            lin[f"trinca_{nome}"] = _fs(res_tri, chave)
         refeito = novo["foracurva"]["plaxis"] if "foracurva" in novo else {}
         for var in ("psi0", "psiphi"):
             lin[f"px_{var}"] = refeito.get(var, k["plaxis"].get(var))
