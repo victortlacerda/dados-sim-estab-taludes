@@ -42,7 +42,7 @@ $$
 u = \gamma_w\, h_v
 $$
 
-onde h_v é a distância vertical do ponto até a linha do NA e γ_w = 10 kN/m³. No Slide, isso
+onde h_v é a distância vertical do ponto até a linha do NA e γ_w = 10 kN/m³ no PLAXIS e 9,81 kN/m³ no Slide (efeito no FS de até 0,3 % na mediana, D39). No Slide, isso
 corresponde ao NA com fator Hu = 1; no PLAXIS, ao cálculo freático (*phreatic*) a partir do NA
 global. Acima do NA, u = 0 (sucção desprezada).
 

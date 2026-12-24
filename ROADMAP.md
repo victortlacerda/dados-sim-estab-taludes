@@ -6,15 +6,15 @@
 |---|---|---|---|
 | 1 | Geometria, casos e fila retomável | ✅ | `geo/`, docs/04 |
 | 2 | Piloto e validação (talude infinito, E e ν) | ✅ | docs/07 |
-| 3 | Camada B nos dois programas | ⏳ rodando no PC | `banco.sqlite` (fora do Git) |
-| 4 | Verificações pendentes (benchmark, malha, fronteiras) | ⬜ | docs/07 §7.6 |
-| 5 | Camadas B-sobol, C e A | ⬜ | docs/08 |
-| 6 | Artigo 1 (LEM × FEM × β) e Artigo 2 (ábacos) | ⏳ rascunho | README |
+| 3 | Camadas B, B-sobol, BE e BP nos dois programas | ✅ | `banco.sqlite` (fora do Git) |
+| 4 | Verificações (solução teórica, malha, fronteiras, busca); falta o benchmark de Griffiths e Lane | ⚠️ | docs/07 §7.6 |
+| 5 | Camadas C (multicamadas) e A | ⬜ | docs/08 |
+| 6 | Artigo 1: rascunho v1 escrito; Artigo 2 (ábacos): não iniciado | ⏳ | README |
 
 ## Próximos passos para fechar o artigo
 
-- [ ] Terminar a camada B e gerar as figuras do Artigo 1 em `figuras/`.
-- [ ] Fazer as verificações pendentes do capítulo 07.
+- [x] Terminar a camada B e gerar as figuras do Artigo 1 em `figuras/`.
+- [ ] Benchmark de Griffiths e Lane (1999); autores; modelo do congresso (lista no fim do README).
 - [ ] Publicar o banco no Zenodo (DOI) e citar no artigo.
 
 Legenda: ✅ feito · ⚠️ feito com pendência · ⏳ em andamento · ⬜ não iniciado

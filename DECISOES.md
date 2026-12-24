@@ -384,3 +384,12 @@ Isso confirma a causa da D37: só completar o NA, sem mudar a busca, já resolve
 exaustivo (antes, 510 sem trinca e 623 com trinca); nenhum ponto do Bishop da camada B foge mais de 4 % da tendência em β.
 **Decisão:** o FS do Slide com NA volta a valer. A tabela usa a rodada nova (coluna `busca_slide`). No artigo, o FS de
 equilíbrio limite é o do Slide (menor entre sem trinca e com trinca seca); o Bishop exaustivo fica como verificação.
+
+### D39 — Artigo 1: rascunho no README deste repositório e referência da comparação
+**Data:** 2026-12-24
+**Decisão do usuário:** o rascunho do Artigo 1 fica neste repositório.
+**Escolhas do rascunho:** referência = PLAXIS com ψ = φ' (a que confere com a solução teórica); FS de equilíbrio limite =
+menor entre sem trinca e com trinca seca; 4440 taludes da faixa foco.
+**Conferências feitas ao escrever:** (1) γw é 9,81 kN/m³ no Slide e 10 no PLAXIS; em 400 taludes com NA, isso muda o Bishop em
+0 a +0,25 % (mediana) e até +0,9 % (p95, NA na crista): fica declarado como limitação. (2) A tabela saía sem os dois métodos do
+Corps of Engineers, por nome errado da chave; corrigido em `geo/tabela.py`.

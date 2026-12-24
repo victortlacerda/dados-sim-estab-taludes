@@ -31,8 +31,8 @@ METODOS = {
     "janbu": "janbu simplified",
     "janbu_corrigido": "janbu corrected",
     "spencer": "spencer",
-    "corps1": "corps of engineers #1",
-    "corps2": "corps of engineers #2",
+    "corps1": "corp of eng#1",
+    "corps2": "corp of eng#2",
     "lowe": "lowe-karafiath",
     "gle": "gle/morgenstern-price",
 }
