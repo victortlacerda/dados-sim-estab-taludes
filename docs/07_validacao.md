@@ -169,3 +169,29 @@ Nos 4440 taludes da faixa foco, 96 % ficam a até ±5 % e 80 % a até ±3 % (ext
 
 **Redução adimensional** (B-sobol, 256 casos por condição), erro absoluto mediano (p95): PLAXIS ψ = φ' 0,4 % (1,8 %)
 seco, 0,6 % (1,8 %) NA no pé, 0,6 % (2,3 %) meia altura, 1,3 % (4,0 %) crista.
+
+## Slide com NA completo × PLAXIS (24/12/2026, D38)
+
+Slide, menor FS entre sem trinca e com trinca seca de Rankine, em relação ao PLAXIS com ψ = φ' e corte de tração. Faixa
+foco, 4440 taludes; mediana [percentis 5 e 95]. Bishop simplificado:
+
+| Condição | β 15° a 30° | β 30° a 45° | β 45° a 60° | β 60° a 75° |
+|---|---|---|---|---|
+| Seco | +1,1 % [+0,1; +2,2] | +1,1 % [−0,7; +2,5] | −0,2 % [−3,4; +2,2] | −2,8 % [−5,6; +2,4] |
+| NA no pé | +1,7 % [+0,8; +2,8] | +1,3 % [−0,4; +3,0] | −0,3 % [−3,4; +2,2] | −2,7 % [−5,7; +2,9] |
+| NA a meia altura | +1,6 % [+0,6; +2,5] | +2,0 % [+0,0; +3,2] | −0,4 % [−3,6; +2,1] | −2,9 % [−5,5; +2,6] |
+| NA na crista | +2,4 % [+1,4; +3,7] | +3,4 % [+0,4; +5,1] | +0,9 % [−1,2; +4,0] | −1,5 % [−4,2; +4,2] |
+
+Por método, todos os taludes da faixa foco:
+
+| Método | Mediana [p5; p95] | Até ±5 % |
+|---|---|---|
+| Bishop simplificado | +0,9 % [−4,6; +3,7] | 95,5 % |
+| Spencer | +0,5 % [−5,1; +3,5] | 93,5 % |
+| Morgenstern-Price (meio seno) | +0,5 % [−5,1; +3,5] | 93,6 % |
+| Janbu corrigido | −2,4 % [−5,6; +0,9] | 88,8 % |
+| Fellenius | −4,8 % [−7,2; −0,1] | 54,7 % |
+| Janbu simplificado | −8,4 % [−11,3; −4,0] | 9,1 % |
+
+Sem trinca, o Spencer fica +8,7 % a +12,5 % acima do PLAXIS (mediana) para β ≥ 60°. Os maiores desvios do Bishop (+8 % a +12,5 %)
+estão em λ = 0,02 com β ≈ 70° e em λ = 2 com NA na crista (β = 55° e 72°, pontos do PLAXIS ainda fora da tendência).

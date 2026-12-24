@@ -374,3 +374,13 @@ rápida.
 rodada dos 7021 casos BE com NA e exportação da tabela, sem intervenção. Se nenhuma opção passar, ele para.
 **Outra conversa (camada R).** Os 2425 taludes de β = 40° têm o mesmo defeito, com efeito pequeno: mediana de +0,3 %,
 37 dos 2375 calculados acima de 1 % e máximo de +2,1 % em relação ao Bishop exaustivo.
+
+### D38 — Slide com NA corrigido: piloto aprovado e rodada refeita
+**Data:** 2026-12-24
+**Piloto (27 casos).** As três opções passaram, com a mesma diferença máxima para o Bishop exaustivo (+1,7 %, contra +17,9 %
+da rodada anterior). Tempos médios: `b2_folga` 4,3 s, `b2_na` 4,5 s, `b2_na_d20` 11,8 s. Escolhida: `b2_folga` (NA 1 cm abaixo).
+Isso confirma a causa da D37: só completar o NA, sem mudar a busca, já resolve.
+**Rodada.** 6995 execuções, sem erros, das 21h36 à 1h15. Com NA e β < 30° nenhum caso fica mais de 2 % acima do Bishop
+exaustivo (antes, 510 sem trinca e 623 com trinca); nenhum ponto do Bishop da camada B foge mais de 4 % da tendência em β.
+**Decisão:** o FS do Slide com NA volta a valer. A tabela usa a rodada nova (coluna `busca_slide`). No artigo, o FS de
+equilíbrio limite é o do Slide (menor entre sem trinca e com trinca seca); o Bishop exaustivo fica como verificação.
