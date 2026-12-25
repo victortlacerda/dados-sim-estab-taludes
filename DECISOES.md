@@ -393,3 +393,12 @@ menor entre sem trinca e com trinca seca; 4440 taludes da faixa foco.
 **Conferências feitas ao escrever:** (1) γw é 9,81 kN/m³ no Slide e 10 no PLAXIS; em 400 taludes com NA, isso muda o Bishop em
 0 a +0,25 % (mediana) e até +0,9 % (p95, NA na crista): fica declarado como limitação. (2) A tabela saía sem os dois métodos do
 Corps of Engineers, por nome errado da chave; corrigido em `geo/tabela.py`.
+
+### D40 — Exemplos publicados de Griffiths e Lane (1999) nos dois programas (camada G)
+**Data:** 2026-12-24
+**Decisão:** calcular os exemplos 1 e 2 (talude 2:1, φ' = 20°, c'/(γH) = 0,05, seco; sem fundação e com fundação de 0,5H) no
+Slide (Bishop e demais métodos, sem e com trinca) e no PLAXIS (ψ = 0 e ψ = φ'). Roteiro: `windows/roteiro_griffiths_lane.txt`.
+**Referência publicada:** FS = 1,4 por elementos finitos, com ψ = 0, e 1,380 pelos ábacos de Bishop e Morgenstern (1960), no
+exemplo 1. Valores conferidos em fontes que citam o artigo; [conferir no original] antes de publicar, inclusive o exemplo 2.
+**Previsão antes de rodar:** Bishop próprio com busca exaustiva, exemplo 2: 1,368 sem trinca e 1,362 com trinca.
+**Limite:** são exemplos secos e homogêneos; o caso com NA continua sem exemplo publicado.

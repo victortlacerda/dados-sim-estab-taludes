@@ -288,6 +288,20 @@ def gerar_T():
             yield sl, "slide2"
 
 
+def gerar_G():
+    """Exemplos 1 e 2 de Griffiths e Lane (1999): talude 2:1 (H:V), φ' = 20°, c'/(γH) = 0,05, seco, com E = 10⁵ kPa
+    e ν = 0,3. Exemplo 1: sem fundação (a base rígida passa no pé). Exemplo 2: fundação de 0,5H. O FS não depende
+    de H nem de γ para c'/(γH) fixo: usa H = 10 m, γ = 20 kN/m³ e c' = 10 kPa. Devolve [(params, softwares)]."""
+    H, g, c, f = 10.0, 20.0, 10.0, 20.0
+    for nome, D, Lp in (("griffiths_lane_1", 0.0, 0.0), ("griffiths_lane_2", 0.5 * H, 2.0 * H)):
+        p = caso_homogeneo(H, round(math.degrees(math.atan(0.5)), 6), g, c, f, None)
+        p["materiais"]["solo"].update(E=1.0e5, nu=0.3)
+        p.update(D=D, Lp=Lp, Lc=2.5 * H, exemplo=nome)
+        yield dict(p, teste="exemplo"), ["plaxis2d", "slide2"]
+        z = round(min(2.0 * c / g * math.tan(math.radians(45.0 + f / 2.0)), 0.5 * H), 3)
+        yield dict(p, trinca={"z": z, "tipo": "dry"}, teste="trinca"), ["slide2"]
+
+
 def gerar_N():
     """Piloto para os taludes com NA (D33), 45 taludes: β 45, 60, 65, 70, 75° × λ 0,2; 0,65; 2 ×
     seco, hw/H 0,5 e 1. Devolve (caso, software, variantes):
@@ -442,6 +456,12 @@ def main(argv=None):
             n = 0
             for p, sw, vs in gerar_N():
                 n += inserir(con, "N", [p], [sw], prioridade=50, variantes=vs)
+        elif a.camada == "G":   # exemplos publicados (D40)
+            n = 0
+            for p, sws in gerar_G():
+                for sw in sws:
+                    n += inserir(con, "G", [p], [sw], prioridade=20,
+                                 variantes=["circular"] if sw == "slide2" else ["psi0", "psiphi"])
         elif a.camada == "T":   # tração na crista: cada caso só no seu programa
             lista = list(gerar_T())
             px = [p for p, sw in lista if sw == "plaxis2d"]

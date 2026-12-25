@@ -1,0 +1,6 @@
+gerar G
+reiniciar_plaxis
+worker plaxis2d
+worker slide2
+esperar G
+exportar

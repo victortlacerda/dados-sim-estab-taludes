@@ -25,7 +25,7 @@ Para desligar: feche esta janela ou mande o comando `sair`.
 Quando controle.py é atualizado, o painel se reabre sozinho com o código novo.
 
 Roteiro: se existir roteiro.txt, o painel executa uma linha por vez (os mesmos comandos acima, mais
-`esperar busca`, que espera acabarem as execuções da correção da busca) e apaga a linha feita. Fechar e abrir
+`esperar busca` e `esperar <camada>`, que esperam acabarem as execuções da correção da busca ou da camada) e apaga a linha feita. Fechar e abrir
 o painel não perde o lugar. Se um passo falha, o arquivo vira roteiro_parado.txt. Registro em roteiro_log.txt.
 
 Ciclo automático do PLAXIS (só com o painel aberto): a cada N horas o painel pede a parada do
@@ -198,11 +198,14 @@ def laco_reerguer():
             registrar(executar(f"worker {sw}", ""))
 
 
-def pendentes_busca():
+def pendentes(alvo):
+    """{software: execuções por fazer} da correção da busca ("busca") ou de uma camada."""
+    filtro, args = ("variante LIKE 'b2_%'", ()) if alvo == "busca" else (
+        "caso_id IN (SELECT id FROM casos WHERE camada = ?)", (alvo,))
     con = sqlite3.connect(os.path.join(AQUI, "banco.sqlite"), timeout=60)
     try:
-        return con.execute("SELECT COUNT(*) FROM execucoes WHERE software='slide2' AND variante LIKE 'b2_%' "
-                           "AND status IN ('pendente','rodando')").fetchone()[0]
+        return dict(con.execute(f"SELECT software, COUNT(*) FROM execucoes WHERE {filtro} "
+                                "AND status IN ('pendente','rodando') GROUP BY software", args).fetchall())
     finally:
         con.close()
 
@@ -227,16 +230,17 @@ def laco_roteiro():
                 anotar("roteiro terminado")
                 continue
             passo, falhou = passos[0], False
-            if passo == "esperar busca":
-                n = pendentes_busca()
-                if n:
+            if passo.startswith("esperar "):
+                pend = pendentes(passo.split()[1])
+                if pend:
                     if avisado != passos:
-                        anotar(f"esperando {n} execuções do Slide")
+                        anotar("esperando " + ", ".join(f"{n} execuções do {sw}" for sw, n in pend.items()))
                         avisado = passos
-                    w = workers.get("slide2")
-                    if (not os.path.exists(os.path.join(AQUI, "PARAR_slide2.txt")) and not worker_vivo("slide2")
-                            and (w is None or w.poll() == 0)):
-                        anotar(executar("worker slide2", ""))
+                    for sw in pend:
+                        w = workers.get(sw)
+                        if (not os.path.exists(os.path.join(AQUI, f"PARAR_{sw}.txt")) and not worker_vivo(sw)
+                                and (w is None or w.poll() == 0) and not CICLO["trava"].locked()):
+                            anotar(executar(f"worker {sw}", ""))
                     time.sleep(25)
                     continue
                 msg = "execuções terminadas"
@@ -261,7 +265,7 @@ def executar(linha, resp):
     if not p:
         return "vazio"
     cmd, arg = p[0].lower(), p[1:]
-    if cmd == "gerar" and arg and arg[0] in ("piloto", "A", "B", "B-sobol", "C", "S", "M", "T", "N", "BE", "BP"):
+    if cmd == "gerar" and arg and arg[0] in ("piloto", "A", "B", "B-sobol", "C", "S", "M", "T", "N", "BE", "BP", "G"):
         extra = ["--n", str(int(arg[1]))] if len(arg) > 1 else []
         rc = rodar([GERAL, "-m", "geo.casos", "gerar", "banco.sqlite", arg[0]] + extra, resp)
         return f"gerar {arg[0]}: código {rc}"
