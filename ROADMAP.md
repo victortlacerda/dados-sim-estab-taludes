@@ -9,7 +9,7 @@
 | 3 | Camadas B, B-sobol, BE e BP nos dois programas | ✅ | `banco.sqlite` (fora do Git) |
 | 4 | Verificações (solução teórica, malha, fronteiras, busca); falta o benchmark de Griffiths e Lane | ⚠️ | docs/07 §7.6 |
 | 5 | Camadas C (multicamadas) e A | ⬜ | docs/08 |
-| 6 | Artigo 1: rascunho v1 escrito; Artigo 2 (ábacos): não iniciado | ⏳ | README |
+| 6 | Artigo 1: rascunho v1 escrito; Artigo 2 (ábacos): rascunho v1 em `artigos/artigo2_abacos.md` | ⏳ | README |
 
 ## Próximos passos para fechar o artigo
 

@@ -418,3 +418,10 @@ diferença para o PLAXIS com ψ = φ' decide se o banco multicamadas usa Spencer
 sem o PLAXIS (2D, 3D ou SoilTest) e o Slide usarem o processador, para não atropelar outra fila; salva uma cópia do projeto
 aberto, se o servidor responder, e reabre o PLAXIS. O painel pede ao Windows para não suspender durante o roteiro.
 **Falta:** exemplo publicado com camada fraca, a escolher.
+
+### D42 — Artigo 2: ábacos com Bishop (menor FS entre sem trinca e com trinca) e equação de ajuste
+**Data:** 2026-12-24
+**Escolhas:** curvas do Slide (Bishop), por não terem pontos fora da tendência em β; PLAXIS com ψ = φ' só como verificação.
+Equação FS/tan φ' = A + Bλ + C√λ, com A, B e C lineares em {1, cot β, β}: entre as 9 formas testadas (expoente 0,5, 0,6 ou 0,7; três
+combinações de termos em β), é a mais simples com erro mediano perto de 1 %. O formato dos eixos não é novo (Michalowski, 2002).
+**Local:** `artigos/artigo2_abacos.md`, até existir repositório próprio.

@@ -12,8 +12,8 @@ redução de resistência)**, gerado numa fila que roda sozinha no PC com as lic
 | artigo | tema | situação |
 |---|---|---|
 | **1** | equilíbrio limite × elementos finitos em taludes homogêneos, secos e com nível d'água | **rascunho neste README** |
-| 2 | ábacos do fator de segurança em função de β e λ | dados prontos; não iniciado |
-| 3 | taludes com várias camadas | camada C ainda não calculada |
+| 2 | ábacos e equação do fator de segurança em função de β e λ | **[rascunho](artigos/artigo2_abacos.md)** |
+| 3 | taludes com várias camadas | piloto na fila (D41) |
 | 4 | efeito 3D (PLAXIS 3D) | não iniciado |
 | de dados | publicação do banco com DOI | não iniciado |
 
@@ -153,6 +153,7 @@ No PLAXIS 2D 2024.2, o solo é elastoplástico perfeito com critério de Mohr-Co
 ### 3.4 Verificações
 
 - **Solução teórica.** Em 15 taludes secos, sem corte de tração, o PLAXIS com ψ = φ′ ficou a +0,6 % (mediana; faixa de −0,3 % a +2,3 %) da análise limite com superfície em espiral logarítmica (CHEN, 1975).
+- **Exemplo publicado.** [RODANDO — exemplos 1 e 2 de Griffiths e Lane (1999) no Slide e no PLAXIS; incluir os valores]
 - **Busca da superfície.** Um programa próprio de Bishop simplificado, com busca exaustiva em cerca de 55 mil círculos por talude, ficou a até 1,8 % do Slide na mediana de todas as faixas de inclinação e posições do NA.
 - **Malha.** Reduzir o fator de malha de 0,035 para 0,015 mudou o FS de −3 % a +1 % para λ ≥ 0,2 e em até −11 % para λ = 0,05.
 - **Redução adimensional.** O FS dos casos de Sobol previsto pela grade teve erro absoluto mediano de 0,4 % (seco) a 1,3 % (NA na crista) no PLAXIS com ψ = φ′.
@@ -211,6 +212,8 @@ O efeito da lei de fluxo depende da coesão relativa (Figura 4). Usar ψ = φ′
 
 **Figura 4.** Aumento do FS dos elementos finitos com ψ = φ′ em relação a ψ = 0. Linha: mediana; faixa: percentis 5 a 95.
 
+Cheng, Lansivaara e Wei (2007) concluíram que a redução de resistência é, em geral, pouco sensível à dilatância. Os resultados confirmam isso para λ ≥ 0,4, mas mostram que a conclusão não se estende às coesões relativas baixas.
+
 A consequência prática é que, em solos de coesão relativa baixa, o equilíbrio limite concorda com o fluxo associado e fica acima do FS calculado com ψ = 0. Em relação a ψ = 0, a diferença do Bishop chega a +21,4 % no percentil 95 dos taludes com β ≥ 60°.
 
 ### 4.5 Limitações
@@ -259,4 +262,4 @@ TSCHUCHNIGG, F.; SCHWEIGER, H. F.; SLOAN, S. W.; LYAMIN, A. V.; RAISSAKIS, I. Co
 - [ ] Conferir a referência de Janbu (1954) no original e ler na íntegra Cheng et al. (2007), Tschuchnigg et al. (2015) e Oberhollenzer et al. (2018): por enquanto, só o resumo e os dados bibliográficos foram conferidos.
 - [ ] Passar para o modelo oficial do congresso. Limites da última edição: 4 a 8 páginas, título até 20 palavras, resumo até 400, 5 palavras-chave, similaridade até 20 %.
 - [ ] Decidir se o banco sai com DOI (Zenodo) para ser citado.
-- [ ] Opcional: exemplo publicado de Griffiths e Lane (1999) nos dois programas.
+- [ ] Exemplo de Griffiths e Lane (1999): cálculo na fila do PC (D40); preencher a seção 3.4.
