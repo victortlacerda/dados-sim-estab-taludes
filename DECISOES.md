@@ -443,3 +443,17 @@ terreno. GLE e Simulated Annealing só para conferir pontos suspeitos.
 **Circular (Spencer) em relação ao PLAXIS:** camada fraca delgada, mediana +9,5 %, máximo +33,6 %; forte sobre fraco +1,4 %, até
 +6,0 %; fraco sobre forte −1,1 %, até +6,0 %; tropical +0,2 %, até +4,9 %.
 **A investigar antes do banco:** forte sobre fraco, z = 0,95H, razão 0,3, β = 50°: não circular −8,1 % do PLAXIS.
+
+### D44 — Banco multicamadas do Artigo 3 (camada CB)
+**Data:** 2026-12-25 (autorizado pelo usuário)
+**A exceção do piloto** (forte sobre fraco, z = 0,95H, razão 0,3, β = 50°, −8,1 %): sem trinca, a busca não circular de Spencer dá
+0,717; com trinca, 0,764 (−2,1 % do PLAXIS, 0,781). A superfície sem trinca parece depender de tração na crista. No banco, cada
+talude é calculado sem trinca, com a trinca de Rankine e com metade dela; o critério do FS adotado será escolhido com o banco inteiro,
+antes de comparar com o PLAXIS por tipo de perfil.
+**Casos:** 1024 taludes por sequência de Sobol (qualquer começo da fila já cobre todo o espaço): 410 com camada fraca delgada, 256 forte
+sobre fraco, 204 fraco sobre forte e 154 tropicais. H 2 a 20 m; β 20° a 70°; NA seco, no pé, a meia altura e na crista; camada forte com
+c' 5 a 30 kPa e φ' 25° a 35°; razão de resistência 0,3 a 0,9; topo da camada fraca delgada a 0,2H a 1,3H da crista (outras interfaces, 0,2H a
+1,1H); espessura 0,05H a 0,20H.
+**Execuções:** PLAXIS 2048 (ψ = 0 e ψ = φ'); Slide 8192 (circular com nove métodos; não circular Spencer e, para conferir, GLE).
+**Estimativa:** 60 h de PLAXIS e 39 h de Slide, ao mesmo tempo, no ritmo do piloto. Roteiro: `windows/roteiro_banco_camadas.txt`.
+**Conferido antes:** os 2048 modelos do Slide testados aqui montam, menos os de 1 talude (contorno que não fecha), que ficará sem Slide.

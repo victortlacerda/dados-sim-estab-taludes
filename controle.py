@@ -337,7 +337,7 @@ def executar(linha, resp):
     if not p:
         return "vazio"
     cmd, arg = p[0].lower(), p[1:]
-    if cmd == "gerar" and arg and arg[0] in ("piloto", "A", "B", "B-sobol", "C", "S", "M", "T", "N", "BE", "BP", "G", "CP"):
+    if cmd == "gerar" and arg and arg[0] in ("piloto", "A", "B", "B-sobol", "C", "S", "M", "T", "N", "BE", "BP", "G", "CP", "CB"):
         extra = ["--n", str(int(arg[1]))] if len(arg) > 1 else []
         rc = rodar([GERAL, "-m", "geo.casos", "gerar", "banco.sqlite", arg[0]] + extra, resp)
         return f"gerar {arg[0]}: código {rc}"

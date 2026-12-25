@@ -358,6 +358,54 @@ def gerar_CP():
                ["cm_circ", "cm_nc_spencer", "cm_nc_gle", "cm_nc_sa"])
 
 
+def gerar_CB(n=1024, semente=3):
+    """Banco multicamadas do Artigo 3 (D44), por sequência de Sobol: qualquer começo da fila já cobre o espaço todo.
+    Tipos: camada fraca delgada (40 %), forte sobre fraco (25 %), fraco sobre forte (20 %), perfil tropical (15 %).
+    Devolve [(params, software, variantes)]. Slide: sem trinca, com trinca seca de Rankine do solo do topo (no máximo
+    H/2 e até a primeira interface) e com metade dessa profundidade."""
+    from scipy.stats import qmc
+    for u in qmc.Sobol(d=11, scramble=True, seed=semente).random(n):
+        H = round(2.0 * 10.0 ** u[0], 3)             # 2 a 20 m, log-uniforme
+        b = round(20.0 + 50.0 * u[1], 3)
+        na = NA_REL[min(int(u[2] * 4), 3)]
+        tipo = ("camada_fraca" if u[3] < 0.40 else "forte_sobre_fraco" if u[3] < 0.65 else
+                "fraco_sobre_forte" if u[3] < 0.85 else "tropical")
+        g, f1, c1 = round(16.0 + 4.0 * u[4], 3), round(25.0 + 10.0 * u[5], 3), round(5.0 + 25.0 * u[6], 3)
+        r = round(0.3 + 0.6 * u[7], 3)               # resistência da camada fraca / camada forte
+        z = round((0.2 + (1.1 if tipo == "camada_fraca" else 0.9) * u[8]) * H, 3)   # topo da camada abaixo da crista
+        esp = round((0.05 + 0.15 * u[9]) * H, 3)     # espessura da camada fraca delgada
+        forte = material("forte", g, c1, f1)
+        fraco = material("fraco", g, round(c1 * r, 3), round(math.degrees(math.atan(math.tan(math.radians(f1)) * r)), 3))
+        extra = {"z_rel": round(z / H, 4), "razao": r}
+        if tipo == "camada_fraca":
+            cam = [("forte", None), ("fraco", round(H - z, 3)), ("forte_base", round(H - z - esp, 3))]
+            mats = {"forte": forte, "fraco": fraco, "forte_base": dict(forte, nome="forte_base")}
+            extra["esp_rel"] = round(esp / H, 4)
+        elif tipo == "forte_sobre_fraco":
+            cam, mats = [("forte", None), ("fraco", round(H - z, 3))], {"forte": forte, "fraco": fraco}
+        elif tipo == "fraco_sobre_forte":
+            cam, mats = [("fraco", None), ("forte", round(H - z, 3))], {"fraco": fraco, "forte": forte}
+        else:                                        # residual / saprolito / alteração de rocha
+            z1 = round((0.2 + 0.4 * u[8]) * H, 3)
+            z2 = round(z1 + (0.3 + 0.4 * u[9]) * H, 3)
+            mats = {"residual": material("residual", g, round(5 + 15 * u[6], 3), round(26 + 6 * u[5], 3)),
+                    "saprolito": material("saprolito", g + 1.0, round(10 + 20 * u[7], 3), round(30 + 8 * u[5], 3)),
+                    "alteracao": material("alteracao", g + 2.0, round(40 + 60 * u[10], 3), round(36 + 6 * u[10], 3))}
+            cam = [("residual", None), ("saprolito", round(H - z1, 3)), ("alteracao", round(H - z2, 3))]
+            extra = {"z_rel": round(z1 / H, 4), "z2_rel": round(z2 / H, 4)}
+        p = {"H": H, "beta": b, "camadas": [{"material": m, "topo": t} for m, t in cam], "materiais": mats,
+             "na": None if na is None else {"hw": round(na * H, 4), "hw_rel": na}, "tipo": tipo, "slide_gsat": True,
+             "teste": "banco", **extra}
+        yield p, "plaxis2d", ["psi0", "psiphi"]
+        yield p, "slide2", ["cm_circ", "cm_nc_spencer", "cm_nc_gle"]
+        m = mats[cam[0][0]]
+        zt = min(2.0 * m["c"] / m["gamma"] * math.tan(math.radians(45.0 + m["phi"] / 2.0)), 0.5 * H, H - cam[1][1])
+        yield (dict(p, trinca={"z": round(zt, 3), "tipo": "dry"}, teste="banco_trinca"), "slide2",
+               ["cm_circ", "cm_nc_spencer", "cm_nc_gle"])
+        yield (dict(p, trinca={"z": round(0.5 * zt, 3), "tipo": "dry"}, teste="banco_meia_trinca"), "slide2",
+               ["cm_circ", "cm_nc_spencer"])
+
+
 def gerar_N():
     """Piloto para os taludes com NA (D33), 45 taludes: β 45, 60, 65, 70, 75° × λ 0,2; 0,65; 2 ×
     seco, hw/H 0,5 e 1. Devolve (caso, software, variantes):
@@ -518,6 +566,10 @@ def main(argv=None):
                 for sw in sws:
                     n += inserir(con, "G", [p], [sw], prioridade=20,
                                  variantes=["circular"] if sw == "slide2" else ["psi0", "psiphi"])
+        elif a.camada == "CB":   # banco multicamadas do Artigo 3 (D44)
+            n = 0
+            for p, sw, vs in gerar_CB():
+                n += inserir(con, "CB", [p], [sw], prioridade=300, variantes=vs)
         elif a.camada == "CP":   # piloto multicamadas (D41); Simulated Annealing por último (minutos por caso)
             n = 0
             for p, sw, vs in gerar_CP():
