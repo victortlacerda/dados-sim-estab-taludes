@@ -13,7 +13,7 @@ redução de resistência)**, gerado numa fila que roda sozinha no PC com as lic
 |---|---|---|
 | **1** | equilíbrio limite × elementos finitos em taludes homogêneos, secos e com nível d'água | **rascunho neste README** |
 | 2 | ábacos e equação do fator de segurança em função de β e λ | **[rascunho](artigos/artigo2_abacos.md)** |
-| 3 | taludes com várias camadas | piloto na fila (D41) |
+| 3 | taludes com várias camadas | piloto concluído (D43); falta o banco de cálculo |
 | 4 | efeito 3D (PLAXIS 3D) | não iniciado |
 | de dados | publicação do banco com DOI | não iniciado |
 
@@ -153,7 +153,7 @@ No PLAXIS 2D 2024.2, o solo é elastoplástico perfeito com critério de Mohr-Co
 ### 3.4 Verificações
 
 - **Solução teórica.** Em 15 taludes secos, sem corte de tração, o PLAXIS com ψ = φ′ ficou a +0,6 % (mediana; faixa de −0,3 % a +2,3 %) da análise limite com superfície em espiral logarítmica (CHEN, 1975).
-- **Exemplo publicado.** [RODANDO — exemplos 1 e 2 de Griffiths e Lane (1999) no Slide e no PLAXIS; incluir os valores]
+- **Exemplo publicado.** Nos exemplos 1 e 2 de Griffiths e Lane (1999), taludes secos de inclinação 2:1 (horizontal:vertical), φ′ = 20° e c′/(γH) = 0,05, sem e com fundação de 0,5H, o PLAXIS deu FS = 1,35 e 1,34 (ψ = 0) e 1,37 e 1,36 (ψ = φ′); o Bishop simplificado, 1,38 e 1,36. Os valores publicados para o exemplo 1 são 1,4 por elementos finitos e 1,380 pelos ábacos de Bishop e Morgenstern (1960) [conferir no original].
 - **Busca da superfície.** Um programa próprio de Bishop simplificado, com busca exaustiva em cerca de 55 mil círculos por talude, ficou a até 1,8 % do Slide na mediana de todas as faixas de inclinação e posições do NA.
 - **Malha.** Reduzir o fator de malha de 0,035 para 0,015 mudou o FS de −3 % a +1 % para λ ≥ 0,2 e em até −11 % para λ = 0,05.
 - **Redução adimensional.** O FS dos casos de Sobol previsto pela grade teve erro absoluto mediano de 0,4 % (seco) a 1,3 % (NA na crista) no PLAXIS com ψ = φ′.
@@ -236,6 +236,8 @@ Os resultados valem para taludes homogêneos, em deformação plana, drenados, c
 
 BISHOP, A. W. The use of the slip circle in the stability analysis of slopes. **Géotechnique**, v. 5, n. 1, p. 7-17, 1955.
 
+BISHOP, A. W.; MORGENSTERN, N. Stability coefficients for earth slopes. **Géotechnique**, v. 10, n. 4, p. 129-150, 1960.
+
 CHEN, W. F. **Limit analysis and soil plasticity**. Amsterdam: Elsevier, 1975.
 
 CHENG, Y. M.; LANSIVAARA, T.; WEI, W. B. Two-dimensional slope stability analysis by limit equilibrium and strength reduction methods. **Computers and Geotechnics**, v. 34, n. 3, p. 137-150, 2007.
@@ -262,4 +264,4 @@ TSCHUCHNIGG, F.; SCHWEIGER, H. F.; SLOAN, S. W.; LYAMIN, A. V.; RAISSAKIS, I. Co
 - [ ] Conferir a referência de Janbu (1954) no original e ler na íntegra Cheng et al. (2007), Tschuchnigg et al. (2015) e Oberhollenzer et al. (2018): por enquanto, só o resumo e os dados bibliográficos foram conferidos.
 - [ ] Passar para o modelo oficial do congresso. Limites da última edição: 4 a 8 páginas, título até 20 palavras, resumo até 400, 5 palavras-chave, similaridade até 20 %.
 - [ ] Decidir se o banco sai com DOI (Zenodo) para ser citado.
-- [ ] Exemplo de Griffiths e Lane (1999): cálculo na fila do PC (D40); preencher a seção 3.4.
+- [x] Exemplo de Griffiths e Lane (1999) calculado (D40). Falta conferir os valores publicados no original.

@@ -425,3 +425,21 @@ aberto, se o servidor responder, e reabre o PLAXIS. O painel pede ao Windows par
 Equação FS/tan φ' = A + Bλ + C√λ, com A, B e C lineares em {1, cot β, β}: entre as 9 formas testadas (expoente 0,5, 0,6 ou 0,7; três
 combinações de termos em β), é a mais simples com erro mediano perto de 1 %. O formato dos eixos não é novo (Michalowski, 2002).
 **Local:** `artigos/artigo2_abacos.md`, até existir repositório próprio.
+
+### D43 — Resultados dos exemplos publicados (G) e do piloto multicamadas (CP)
+**Data:** 2026-12-25
+**Execução.** 24/12, 21h34 a 25/12, 0h15: 404 cálculos, sem erros. O PLAXIS estava aberto sem servidor, então `guardar_plaxis`
+não salvou cópia antes do reinício.
+**Griffiths e Lane (1999).** Exemplo 1 / exemplo 2: PLAXIS ψ = 0, 1,350 / 1,342; ψ = φ', 1,368 / 1,363; Bishop (menor com e sem
+trinca), 1,378 / 1,364. Publicado (exemplo 1): 1,4 e 1,380 [conferir no original].
+**Piloto, pelos critérios da D41** (`validacao/piloto_camadas`):
+1. Controles homogêneos com NA, não circular Spencer com trinca / circular: −0,7; −0,4; −3,2 e −0,9 %. Um dos quatro passa do limite
+   de ±3 % por 0,2 ponto, para baixo. O FS adotado (menor com e sem trinca) fica a −0,8 % do PLAXIS nele. Aceito.
+2. Nos 40 taludes com camadas, a não circular (Spencer ou GLE) nunca passa da circular em mais de 0,2 %. Atendido.
+3. Em relação ao PLAXIS com ψ = φ', mediana [mínimo; máximo]: Spencer −1,0 % [−8,1; +4,7], GLE −1,8 % [−5,4; +3,6],
+   Simulated Annealing −0,9 % [−3,8; +6,7]; as três com 39 de 40 taludes a até ±5 %.
+**Decisão:** o banco multicamadas usa a não circular Auto Refine com Spencer (24 s por cálculo), sem e com trinca, NA 1 cm abaixo do
+terreno. GLE e Simulated Annealing só para conferir pontos suspeitos.
+**Circular (Spencer) em relação ao PLAXIS:** camada fraca delgada, mediana +9,5 %, máximo +33,6 %; forte sobre fraco +1,4 %, até
++6,0 %; fraco sobre forte −1,1 %, até +6,0 %; tropical +0,2 %, até +4,9 %.
+**A investigar antes do banco:** forte sobre fraco, z = 0,95H, razão 0,3, β = 50°: não circular −8,1 % do PLAXIS.
