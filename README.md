@@ -52,9 +52,9 @@ Cada artigo terá o próprio repositório quando for escrito; o Artigo 1 fica aq
 > Versão 1, de 24/12/2026. Texto entre **[colchetes]** é o que falta. Números gerados por
 > `figuras/artigo1/figuras_artigo1.py` a partir de `tabela_casos.csv`.
 
-**Título:** Equilíbrio limite e elementos finitos em taludes homogêneos secos e com nível d'água: comparação do fator de segurança em 4440 casos
+**Título:** Equilíbrio limite e elementos finitos em taludes homogêneos secos e com nível d'água: fator de segurança em 4440 casos
 
-**Title:** Limit equilibrium and finite elements in dry and wet homogeneous slopes: comparison of the factor of safety in 4440 cases
+**Title:** Limit equilibrium and finite elements in dry and wet homogeneous slopes: factor of safety in 4440 cases
 
 **Autores:** [AUTORES — nome completo, filiação, cidade, e-mail; coautores, se houver]
 
@@ -257,6 +257,6 @@ TSCHUCHNIGG, F.; SCHWEIGER, H. F.; SLOAN, S. W.; LYAMIN, A. V.; RAISSAKIS, I. Co
 
 - [ ] Autores e filiação.
 - [ ] Conferir a referência de Janbu (1954) no original e ler na íntegra Cheng et al. (2007), Tschuchnigg et al. (2015) e Oberhollenzer et al. (2018): por enquanto, só o resumo e os dados bibliográficos foram conferidos.
-- [ ] Passar para o modelo oficial do congresso e ver se cabe no limite de páginas.
+- [ ] Passar para o modelo oficial do congresso. Limites da última edição: 4 a 8 páginas, título até 20 palavras, resumo até 400, 5 palavras-chave, similaridade até 20 %.
 - [ ] Decidir se o banco sai com DOI (Zenodo) para ser citado.
 - [ ] Opcional: exemplo publicado de Griffiths e Lane (1999) nos dois programas.
