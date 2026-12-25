@@ -402,3 +402,19 @@ Slide (Bishop e demais métodos, sem e com trinca) e no PLAXIS (ψ = 0 e ψ = φ
 exemplo 1. Valores conferidos em fontes que citam o artigo; [conferir no original] antes de publicar, inclusive o exemplo 2.
 **Previsão antes de rodar:** Bishop próprio com busca exaustiva, exemplo 2: 1,368 sem trinca e 1,362 com trinca.
 **Limite:** são exemplos secos e homogêneos; o caso com NA continua sem exemplo publicado.
+
+### D41 — Piloto multicamadas (camada CP) para o Artigo 3, em roteiro que respeita outras filas
+**Data:** 2026-12-24
+**Objetivo:** acertar a busca não circular do Slide antes de calcular o banco multicamadas (camada C).
+**O que os dados antigos já mostravam (camada N):** com um método por busca (Spencer) e trinca seca, a não circular ficou de
+−2,2 % a +1,2 % da circular nos 15 taludes secos. Com NA chegava a +15,9 %, provavelmente pelo NA incompleto (D37).
+**Casos:** 40 taludes (H = 10 m; camada fraca de 0,1H, forte sobre fraco, fraco sobre forte e perfil tropical; razão de
+resistência 0,3 e 0,6; β 30° a 60°; secos e com NA) e 4 homogêneos com NA, de controle. PLAXIS com ψ = 0 e ψ = φ' (88) e
+Slide (308): circular; não circular Spencer e GLE, sem e com trinca; Simulated Annealing só com trinca, por último.
+**Critérios, fixados antes de rodar:** (1) nos controles, não circular (Spencer, com trinca) a até ±3 % da circular; (2) nos 40
+taludes, o FS não circular não pode passar do circular em mais de 1 % (a busca livre tem de achar igual ou menor); (3) a
+diferença para o PLAXIS com ψ = φ' decide se o banco multicamadas usa Spencer ou GLE.
+**Roteiro:** `windows/roteiro_piloto_camadas.txt`, junto com os exemplos de Griffiths e Lane (D40). Começa só depois de 10 min seguidos
+sem o PLAXIS (2D, 3D ou SoilTest) e o Slide usarem o processador, para não atropelar outra fila; salva uma cópia do projeto
+aberto, se o servidor responder, e reabre o PLAXIS. O painel pede ao Windows para não suspender durante o roteiro.
+**Falta:** exemplo publicado com camada fraca, a escolher.

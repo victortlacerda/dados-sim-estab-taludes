@@ -1,0 +1,10 @@
+esperar plaxis_livre
+gerar G
+gerar CP
+guardar_plaxis
+reiniciar_plaxis
+worker plaxis2d
+worker slide2
+esperar G
+esperar CP
+exportar

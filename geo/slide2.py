@@ -37,6 +37,11 @@ BUSCA.update({
     "b2_na_d20": dict(_AR, na_completo=True, sli=("maxcoverage search", {"divisionsalong": 20})),
 })
 METODOS.update({v: METODOS_TODOS for v in BUSCA if v.startswith("b2_")})
+# Piloto multicamadas (D41): NA completo e, na não circular, um método por busca
+_NC = {"tipo": "nao_circular", "metodo": "autorefine", "folga_na": 0.01}
+BUSCA.update({"cm_circ": dict(_AR, folga_na=0.01), "cm_nc_spencer": _NC, "cm_nc_gle": _NC,
+              "cm_nc_sa": dict(_NC, metodo="annealing")})
+METODOS.update({"cm_circ": METODOS_TODOS, "cm_nc_spencer": ["spencer"], "cm_nc_gle": ["gle"], "cm_nc_sa": ["spencer"]})
 SAT = "__sat"   # sufixo do material abaixo do NA quando o caso pede gamma_sat no Slide (D33)
 
 

@@ -25,7 +25,9 @@ Para desligar: feche esta janela ou mande o comando `sair`.
 Quando controle.py é atualizado, o painel se reabre sozinho com o código novo.
 
 Roteiro: se existir roteiro.txt, o painel executa uma linha por vez (os mesmos comandos acima, mais
-`esperar busca` e `esperar <camada>`, que esperam acabarem as execuções da correção da busca ou da camada) e apaga a linha feita. Fechar e abrir
+`esperar busca` e `esperar <camada>`, que esperam acabarem as execuções da correção da busca ou da camada;
+`esperar plaxis_livre`, que espera 10 min seguidos sem o PLAXIS e o Slide usarem o processador; e `guardar_plaxis`,
+que salva em backup_plaxis o projeto aberto, se o servidor responder) e apaga a linha feita. Fechar e abrir
 o painel não perde o lugar. Se um passo falha, o arquivo vira roteiro_parado.txt. Registro em roteiro_log.txt.
 
 Ciclo automático do PLAXIS (só com o painel aberto): a cada N horas o painel pede a parada do
@@ -210,6 +212,67 @@ def pendentes(alvo):
         con.close()
 
 
+def cpu_programas():
+    """Segundos de processador já usados pelos processos do PLAXIS (2D, 3D, SoilTest) e do Slide; None se não deu
+    para medir (aí conta como ocupado)."""
+    ps = ("$p = Get-Process | Where-Object { $_.ProcessName -match '^(plaxis|aslide|slide)' }; "
+          "$t = 0.0; foreach ($x in $p) { $t += $x.TotalProcessorTime.TotalSeconds }; "
+          "[string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:F1}', $t)")
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=60,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return float(r.stdout.strip())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def esperar_livre(anotar, continuar, minutos=10, limite=6.0, passo=60):
+    """Só volta depois de ``minutos`` seguidos com menos de ``limite`` s de processador por minuto. Outra fila que use
+    o PLAXIS (de outro projeto) termina antes. False se ``continuar()`` deixar de valer (roteiro retirado)."""
+    calmos, antes, ultimo_aviso = 0, cpu_programas(), 0.0
+    while calmos < minutos:
+        time.sleep(passo)
+        if not continuar():
+            return False
+        agora = cpu_programas()
+        uso = None if agora is None or antes is None else agora - antes
+        # uso negativo: um processo fechou (a outra fila reiniciou o programa): conta como ocupado
+        calmos = calmos + 1 if uso is not None and 0 <= uso < limite else 0
+        antes = agora
+        if calmos == 0 and time.time() - ultimo_aviso > 1800:
+            anotar(f"PLAXIS ou Slide em uso ({'sem medida' if uso is None else f'{uso:.0f} s de processador no último minuto'}); esperando")
+            ultimo_aviso = time.time()
+    return True
+
+
+def guardar_plaxis():
+    """Salva uma cópia do projeto aberto no PLAXIS 2D antes de reiniciá-lo. Sem servidor, só avisa."""
+    pasta = os.path.join(AQUI, "backup_plaxis")
+    os.makedirs(pasta, exist_ok=True)
+    destino = os.path.join(pasta, f"aberto_{datetime.now():%Y%m%d_%H%M%S}.p2dx")
+    codigo = ("import sys; from plxscripting.easy import new_server; "
+              "s, g = new_server('localhost', int(sys.argv[1]), password=open(sys.argv[2], encoding='utf-8').read().strip()); "
+              "g.save(sys.argv[3])")
+    try:
+        r = subprocess.run([PY["plaxis2d"], "-c", codigo, str(CFG["plaxis"].get("porta", 10000)),
+                            os.path.join(AQUI, CFG["plaxis"]["senha_arquivo"]), destino], capture_output=True, text=True,
+                           timeout=180, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if os.path.exists(destino):
+            return f"cópia do projeto aberto em {destino}"
+        return "nada salvo (sem servidor ou sem projeto): " + (r.stderr.strip().splitlines() or ["sem mensagem"])[-1][:200]
+    except (OSError, subprocess.SubprocessError) as e:
+        return f"nada salvo: {type(e).__name__}"
+
+
+def manter_acordado(sim):
+    """Pede ao Windows para não suspender enquanto o roteiro roda (vale só enquanto o painel está aberto)."""
+    try:
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000001 if sim else 0x80000000)
+    except (AttributeError, OSError):
+        pass
+
+
 def laco_roteiro():
     arq = os.path.join(AQUI, "roteiro.txt")
 
@@ -223,14 +286,23 @@ def laco_roteiro():
         time.sleep(5)
         try:
             if not os.path.exists(arq):
+                manter_acordado(False)
                 continue
+            manter_acordado(True)
             passos = [x.strip() for x in open(arq, encoding="utf-8-sig") if x.strip() and not x.startswith("#")]
             if not passos:
                 os.remove(arq)
                 anotar("roteiro terminado")
                 continue
             passo, falhou = passos[0], False
-            if passo.startswith("esperar "):
+            if passo == "esperar plaxis_livre":
+                anotar("esperando o PLAXIS e o Slide ficarem 10 min sem uso")
+                if not esperar_livre(anotar, lambda: os.path.exists(arq)):
+                    continue
+                msg = "livre"
+            elif passo == "guardar_plaxis":
+                msg = guardar_plaxis()
+            elif passo.startswith("esperar "):
                 pend = pendentes(passo.split()[1])
                 if pend:
                     if avisado != passos:
@@ -265,7 +337,7 @@ def executar(linha, resp):
     if not p:
         return "vazio"
     cmd, arg = p[0].lower(), p[1:]
-    if cmd == "gerar" and arg and arg[0] in ("piloto", "A", "B", "B-sobol", "C", "S", "M", "T", "N", "BE", "BP", "G"):
+    if cmd == "gerar" and arg and arg[0] in ("piloto", "A", "B", "B-sobol", "C", "S", "M", "T", "N", "BE", "BP", "G", "CP"):
         extra = ["--n", str(int(arg[1]))] if len(arg) > 1 else []
         rc = rodar([GERAL, "-m", "geo.casos", "gerar", "banco.sqlite", arg[0]] + extra, resp)
         return f"gerar {arg[0]}: código {rc}"

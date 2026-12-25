@@ -302,6 +302,62 @@ def gerar_G():
         yield dict(p, trinca={"z": z, "tipo": "dry"}, teste="trinca"), ["slide2"]
 
 
+def gerar_CP():
+    """Piloto multicamadas (D41): 40 taludes + 4 homogêneos de controle. H = 10 m, solo forte com c' = 15 kPa,
+    φ' = 30°; solo fraco com c' e tan φ' multiplicados por r. Devolve [(params, software, variantes)]: PLAXIS com
+    ψ = 0 e ψ = φ'; Slide circular e não circular (um método por busca), sem trinca e com trinca seca de
+    Rankine do solo do topo (no máximo H/2 e até a primeira interface)."""
+    H = 10.0
+    forte = material("forte", 18.0, 15.0, 30.0)
+
+    def fraco(r):
+        return material("fraco", 18.0, 15.0 * r, math.degrees(math.atan(r * math.tan(math.radians(30.0)))))
+    base = dict(forte, nome="forte_base")
+    perfis = []   # (tipo, z da interface abaixo da crista / H)
+    for z in (0.5, 0.95, 1.2):
+        perfis.append(("camada_fraca", z))
+    for z in (0.5, 0.95):
+        perfis.append(("forte_sobre_fraco", z))
+        perfis.append(("fraco_sobre_forte", z))
+    casos = []
+
+    def montar(tipo, z, r, b, na):
+        fr, topo = fraco(r), round(H * (1.0 - z), 3)
+        if tipo == "camada_fraca":
+            cam = [("forte", None), ("fraco", topo), ("forte_base", round(topo - 0.1 * H, 3))]
+            mats = {"forte": forte, "fraco": fr, "forte_base": base}
+        elif tipo == "forte_sobre_fraco":
+            cam, mats = [("forte", None), ("fraco", topo)], {"forte": forte, "fraco": fr}
+        else:
+            cam, mats = [("fraco", None), ("forte", topo)], {"fraco": fr, "forte": forte}
+        return {"H": H, "beta": b, "camadas": [{"material": m, "topo": t} for m, t in cam], "materiais": mats,
+                "na": None if na is None else {"hw": na * H, "hw_rel": na}, "tipo": tipo, "z_rel": z, "razao": r}
+    for tipo, z in perfis:
+        for r in (0.3, 0.6):
+            for b in (30.0, 50.0):
+                casos.append(montar(tipo, z, r, b, None))
+        casos.append(montar(tipo, z, 0.3, 30.0, 0.5))
+    for b, na in ((30.0, None), (30.0, 0.5), (45.0, None), (45.0, 0.5), (60.0, None)):   # perfil tropical
+        mats = {"residual": material("residual", 17.0, 10.0, 28.0), "saprolito": material("saprolito", 18.0, 20.0, 33.0),
+                "alteracao": material("alteracao", 20.0, 60.0, 38.0)}
+        casos.append({"H": H, "beta": b, "camadas": [{"material": "residual", "topo": None}, {"material": "saprolito", "topo": 6.0},
+                                                     {"material": "alteracao", "topo": 1.5}],
+                      "materiais": mats, "na": None if na is None else {"hw": na * H, "hw_rel": na}, "tipo": "tropical"})
+    for b, c in ((20.0, 67.55), (45.0, 20.785)):   # controle: homogêneos em que a não circular falhava com NA
+        for na in (0.5, 1.0):
+            casos.append(dict(caso_homogeneo(H, b, 18.0, c, 30.0, na), tipo="controle"))
+    for p in casos:
+        p = dict(p, slide_gsat=True, teste="piloto")
+        yield p, "plaxis2d", ["psi0", "psiphi"]
+        yield p, "slide2", ["cm_circ", "cm_nc_spencer", "cm_nc_gle"]
+        m = p["materiais"][p["camadas"][0]["material"]]
+        z = min(2.0 * m["c"] / m["gamma"] * math.tan(math.radians(45.0 + m["phi"] / 2.0)), 0.5 * H)
+        if len(p["camadas"]) > 1:
+            z = min(z, H - p["camadas"][1]["topo"])
+        yield (dict(p, trinca={"z": round(z, 3), "tipo": "dry"}, teste="piloto_trinca"), "slide2",
+               ["cm_circ", "cm_nc_spencer", "cm_nc_gle", "cm_nc_sa"])
+
+
 def gerar_N():
     """Piloto para os taludes com NA (D33), 45 taludes: β 45, 60, 65, 70, 75° × λ 0,2; 0,65; 2 ×
     seco, hw/H 0,5 e 1. Devolve (caso, software, variantes):
@@ -462,6 +518,11 @@ def main(argv=None):
                 for sw in sws:
                     n += inserir(con, "G", [p], [sw], prioridade=20,
                                  variantes=["circular"] if sw == "slide2" else ["psi0", "psiphi"])
+        elif a.camada == "CP":   # piloto multicamadas (D41); Simulated Annealing por último (minutos por caso)
+            n = 0
+            for p, sw, vs in gerar_CP():
+                for v in vs:
+                    n += inserir(con, "CP", [p], [sw], prioridade=60 if v == "cm_nc_sa" else 40, variantes=[v])
         elif a.camada == "T":   # tração na crista: cada caso só no seu programa
             lista = list(gerar_T())
             px = [p for p, sw in lista if sw == "plaxis2d"]
